@@ -62,6 +62,6 @@ docker-compose.yml  Container MySQL 8.4 (127.0.0.1:3306) cho Linux/macOS
 ## Tiến độ
 
 - [x] Chốt phạm vi & đồng bộ 5 tài liệu **Bản Thu Gọn v1.1** (5 bảng, 3 ải, 10 API / 3 Controllers, 4 trang UI)
-- [ ] **Phase 1:** Refactor DB xuống **5 bảng nghiệp vụ** (`users`, `challenges`, `rooms`, `room_members`, `room_challenge_states`), 5 Models, 3 Seeders (`UserSeeder`, `ChallengeSeeder`, `RoomSeeder`), SQL dump & PHPUnit trên `hackmate_testing`
-- [ ] **Phase 2:** **10 API endpoints** trong 3 Controllers (`AuthController`, `RoomController`, `GameplayController`) + CORS & `SANCTUM_TOKEN_TTL` + PHPUnit kiểm chứng toàn luồng
-- [ ] **Phase 3:** **4 trang UI Dark Cyber** (`LoginPage`, `RegisterPage`, `HomePage` + BXH, `RoomPage` tích hợp Sảnh chờ / Đấu trường 3 ải / Kết quả) + Demo E2E 2 tab (`fe@` & `be@hackmate.vn`)
+- [x] **Phase 1:** Refactor DB xuống **5 bảng nghiệp vụ** (`users`, `challenges`, `rooms`, `room_members`, `room_challenge_states`), 5 Models, 3 Seeders (`UserSeeder`, `ChallengeSeeder`, `RoomSeeder`), SQL dump & PHPUnit trên `hackmate_testing`
+- [x] **Phase 2:** **10 API endpoints** trong 3 Controllers (`AuthController`, `RoomController`, `GameplayController`) + CORS & `SANCTUM_TOKEN_TTL` + PHPUnit kiểm chứng toàn luồng
+- [x] **Phase 3:** **4 trang UI Dark Cyber** (`LoginPage`, `RegisterPage`, `HomePage` + BXH, `RoomPage` tích hợp Sảnh chờ / Đấu trường 3 ải / Kết quả) + Demo E2E 2 tab (`fe@` & `be@hackmate.vn`)

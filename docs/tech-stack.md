@@ -101,6 +101,6 @@ php artisan test --compact
 
 ## 6. Lộ trình 3 Phase
 
-1. ⏳ **Phase 1:** Refactor xuống **5 bảng nghiệp vụ**, **5 Models**, **3 Seeders** (4 users, 3 ải IT, 2 phòng thắng mẫu), dump `server/sql/{schema.sql, seed.sql}` & PHPUnit trên `hackmate_testing`.
-2. ⏳ **Phase 2:** **10 API endpoints** trong 3 Controllers (`AuthController`, `RoomController`, `GameplayController`) + PHPUnit kiểm chứng trên `hackmate_testing`.
-3. ⏳ **Phase 3:** Giao diện Dark Cyber **4 trang** (`LoginPage`, `RegisterPage`, `HomePage`, `RoomPage`) & kiểm thử E2E 2 tab (`fe@` & `be@hackmate.vn`).
+1. ✅ **Phase 1:** Refactor xuống **5 bảng nghiệp vụ**, **5 Models**, **3 Seeders** (4 users, 3 ải IT, 2 phòng thắng mẫu), dump `server/sql/{schema.sql, seed.sql}` & PHPUnit trên `hackmate_testing`.
+2. ✅ **Phase 2:** **10 API endpoints** trong 3 Controllers (`AuthController`, `RoomController`, `GameplayController`) + PHPUnit kiểm chứng trên `hackmate_testing`.
+3. ✅ **Phase 3:** Giao diện Dark Cyber **4 trang** (`LoginPage`, `RegisterPage`, `HomePage`, `RoomPage`) & kiểm thử E2E 2 tab (`fe@` & `be@hackmate.vn`).
