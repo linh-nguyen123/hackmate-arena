@@ -187,19 +187,3 @@ cd ../client
 npm run lint                  # 0 warnings, 0 errors
 npm run build                 # Production bundle dist/
 ```
-
----
-
-## Tài liệu kỹ thuật & Tiến độ
-
-- [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) — Kiến trúc tinh gọn & lộ trình triển khai 3 Phase (v1.1)
-- [docs/ERD.md](docs/ERD.md) — Sơ đồ thực thể quan hệ (5 bảng nghiệp vụ), khóa ngoại & chỉ mục
-- [docs/tech-stack.md](docs/tech-stack.md) — Quyết định công nghệ, cấu hình môi trường & hướng mở rộng v2
-- [docs/FLOW_MAP.md](docs/FLOW_MAP.md) — Bản đồ luồng chạy đầy đủ UI → API → Controller → Database (Phase 1–3)
-
-**Tiến độ hoàn thành (v1.1):**
-
-- [x] Chốt phạm vi & đồng bộ 5 tài liệu **Bản Thu Gọn v1.1** (5 bảng, 3 ải, 10 API / 3 Controllers, 4 trang UI)
-- [x] **Phase 1:** DB **5 bảng nghiệp vụ**, 5 Models, 3 Seeders, SQL dump & PHPUnit trên `hackmate_testing`
-- [x] **Phase 2:** **10 API endpoints** trong 3 Controllers + CORS, `SANCTUM_TOKEN_TTL` & PHPUnit kiểm chứng toàn luồng
-- [x] **Phase 3:** **4 trang UI Dark Cyber** + Axios client + Polling 2s + Kiểm thử E2E 2 tab (`fe@` & `be@hackmate.vn`)
