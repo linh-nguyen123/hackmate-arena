@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 class UserSeeder extends Seeder
 {
     /**
-     * Seed 3 tài khoản demo cố định theo nhánh + 5 tài khoản sinh viên Việt Nam mẫu.
+     * Seed 2 tài khoản demo (fe@, be@) và 2 tài khoản mẫu cho Bảng xếp hạng.
      */
     public function run(): void
     {
@@ -19,42 +19,18 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Nguyễn Minh Khôi',
                 'email' => 'fe@hackmate.vn',
-                'preferred_role' => 'frontend',
             ],
             [
                 'name' => 'Lê Quang Huy',
                 'email' => 'be@hackmate.vn',
-                'preferred_role' => 'backend',
-            ],
-            [
-                'name' => 'Hoàng Anh Tú',
-                'email' => 'db@hackmate.vn',
-                'preferred_role' => 'db_security',
             ],
             [
                 'name' => 'Phạm Ngọc Ánh',
                 'email' => 'anh.pham@hackmate.vn',
-                'preferred_role' => 'frontend',
             ],
             [
                 'name' => 'Võ Hoàng Nam',
                 'email' => 'nam.vo@hackmate.vn',
-                'preferred_role' => 'backend',
-            ],
-            [
-                'name' => 'Bùi Anh Đức',
-                'email' => 'duc.bui@hackmate.vn',
-                'preferred_role' => 'db_security',
-            ],
-            [
-                'name' => 'Trần Thảo Linh',
-                'email' => 'linh.tran@hackmate.vn',
-                'preferred_role' => 'frontend',
-            ],
-            [
-                'name' => 'Huỳnh Gia Khang',
-                'email' => 'khang.huynh@hackmate.vn',
-                'preferred_role' => 'backend',
             ],
         ];
 
@@ -64,7 +40,6 @@ class UserSeeder extends Seeder
                 [
                     'name' => $item['name'],
                     'password' => $passwordHash,
-                    'preferred_role' => $item['preferred_role'],
                     'email_verified_at' => now(),
                 ]
             );

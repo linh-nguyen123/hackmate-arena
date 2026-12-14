@@ -8,13 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'campaign_id',
     'host_id',
     'join_code',
     'team_name',
     'status',
     'boss_hp',
-    'boss_phase',
     'wrong_attempts',
     'remaining_seconds',
     'started_at',
@@ -23,6 +21,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Room extends Model
 {
+    public const REQUIRED_PLAYERS = 2;
+
+    public const TIME_LIMIT_SECONDS = 600;
+
+    public const WRONG_PENALTY_SECONDS = 30;
+
+    public const BOSS_MAX_HP = 100;
+
     /**
      * Get the attributes that should be cast.
      *
@@ -32,21 +38,12 @@ class Room extends Model
     {
         return [
             'boss_hp' => 'integer',
-            'boss_phase' => 'integer',
             'wrong_attempts' => 'integer',
             'remaining_seconds' => 'integer',
             'started_at' => 'datetime',
             'ends_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
-    }
-
-    /**
-     * Campaign being played in this room.
-     */
-    public function campaign(): BelongsTo
-    {
-        return $this->belongsTo(Campaign::class);
     }
 
     /**
@@ -71,13 +68,5 @@ class Room extends Model
     public function challengeStates(): HasMany
     {
         return $this->hasMany(RoomChallengeState::class);
-    }
-
-    /**
-     * Event log entries for this room.
-     */
-    public function events(): HasMany
-    {
-        return $this->hasMany(RoomEvent::class);
     }
 }

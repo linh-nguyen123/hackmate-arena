@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'room_id',
     'user_id',
     'branch_code',
-    'is_ready',
     'joined_at',
 ])]
 class RoomMember extends Model
@@ -23,7 +22,6 @@ class RoomMember extends Model
     protected function casts(): array
     {
         return [
-            'is_ready' => 'boolean',
             'joined_at' => 'datetime',
         ];
     }

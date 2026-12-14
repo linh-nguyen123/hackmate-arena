@@ -14,7 +14,6 @@ use Laravel\Sanctum\HasApiTokens;
     'name',
     'email',
     'password',
-    'preferred_role',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -56,7 +55,7 @@ class User extends Authenticatable
     public function rooms(): BelongsToMany
     {
         return $this->belongsToMany(Room::class, 'room_members')
-            ->withPivot(['branch_code', 'is_ready', 'joined_at'])
+            ->withPivot(['branch_code', 'joined_at'])
             ->withTimestamps();
     }
 }

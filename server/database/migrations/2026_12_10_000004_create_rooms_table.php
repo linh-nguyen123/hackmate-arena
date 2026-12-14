@@ -13,13 +13,11 @@ return new class extends Migration
     {
         Schema::create('rooms', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
             $table->foreignId('host_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('join_code', 10)->unique();
             $table->string('team_name', 120);
             $table->string('status', 20)->default('waiting');
-            $table->unsignedInteger('boss_hp');
-            $table->unsignedTinyInteger('boss_phase')->default(0);
+            $table->unsignedInteger('boss_hp')->default(100);
             $table->unsignedInteger('wrong_attempts')->default(0);
             $table->unsignedInteger('remaining_seconds')->nullable();
             $table->timestamp('started_at')->nullable();

@@ -15,8 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('room_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('branch_code', 30)->nullable();
-            $table->boolean('is_ready')->default(false);
+            $table->string('branch_code', 30);
             $table->timestamp('joined_at')->useCurrent();
             $table->timestamps();
 

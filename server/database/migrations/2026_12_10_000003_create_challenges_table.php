@@ -13,10 +13,9 @@ return new class extends Migration
     {
         Schema::create('challenges', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
-            $table->string('code', 30);
+            $table->string('code', 30)->unique();
             $table->string('branch_code', 30)->index();
-            $table->unsignedTinyInteger('order_index');
+            $table->unsignedTinyInteger('order_index')->index();
             $table->string('title', 160);
             $table->string('topic', 80);
             $table->text('prompt');
@@ -26,12 +25,7 @@ return new class extends Migration
             $table->text('hint')->nullable();
             $table->json('prerequisite_codes')->nullable();
             $table->json('intel_map')->nullable();
-            $table->unsignedTinyInteger('boss_phase')->nullable()->index();
-            $table->unsignedInteger('boss_damage')->default(0);
             $table->timestamps();
-
-            $table->unique(['campaign_id', 'code']);
-            $table->index(['campaign_id', 'order_index']);
         });
     }
 

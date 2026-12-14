@@ -5,11 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'campaign_id',
     'code',
     'branch_code',
     'order_index',
@@ -22,8 +20,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'hint',
     'prerequisite_codes',
     'intel_map',
-    'boss_phase',
-    'boss_damage',
 ])]
 #[Hidden(['correct_answer', 'intel_map'])]
 class Challenge extends Model
@@ -40,17 +36,7 @@ class Challenge extends Model
             'prerequisite_codes' => 'array',
             'intel_map' => 'array',
             'order_index' => 'integer',
-            'boss_phase' => 'integer',
-            'boss_damage' => 'integer',
         ];
-    }
-
-    /**
-     * Campaign that owns this challenge.
-     */
-    public function campaign(): BelongsTo
-    {
-        return $this->belongsTo(Campaign::class);
     }
 
     /**
