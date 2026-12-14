@@ -24,10 +24,21 @@ client/dist/
 .vscode/
 .idea/
 *.swp
+*~
+*.tmp
 
 # OS
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# AI & local tooling (không commit)
+.claude/
+server/.claude/
+server/.mcp.json
+server/boost.json
+server/CLAUDE.md
+server/AGENTS.md
 
 # Local services & tool caches (không commit)
 .mysql/

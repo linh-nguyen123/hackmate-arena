@@ -1,6 +1,6 @@
 # HackMate Arena — Thiết kế Cơ sở dữ liệu & Sơ đồ ERD (Bản Tinh gọn v1)
 
-Tài liệu mô tả cấu trúc cơ sở dữ liệu MySQL `8.4` (database dev `hackmate` và database kiểm thử `hackmate_testing`, charset `utf8mb4`, collation `utf8mb4_unicode_ci`) được quản lý qua Laravel Migrations tại [server/database/migrations](server/database/migrations) và xuất schema chuẩn tại [schema.sql](server/sql/schema.sql) cùng dữ liệu mẫu tại [seed.sql](server/sql/seed.sql).
+Tài liệu mô tả cấu trúc cơ sở dữ liệu MySQL `8.4` (database dev `hackmate` và database kiểm thử `hackmate_testing`, charset `utf8mb4`, collation `utf8mb4_unicode_ci`) được quản lý qua Laravel Migrations tại [server/database/migrations](../server/database/migrations) và xuất schema chuẩn tại [schema.sql](../server/sql/schema.sql) cùng dữ liệu mẫu tại [seed.sql](../server/sql/seed.sql).
 
 > [!NOTE]
 > Bản Tinh gọn v1 sử dụng đúng **7 bảng nghiệp vụ** tinh gọn, tập trung trọn vẹn vào vòng lặp Co-op Hackathon Escape & Boss Raid (không tạo các bảng hồ sơ/kỹ năng mở rộng ở v1).
@@ -127,13 +127,13 @@ erDiagram
 
 | Bảng | Model tương ứng | Mô tả vai trò | Khóa chính & Ràng buộc nổi bật |
 |---|---|---|---|
-| `users` | [User.php](server/app/Models/User.php) | Tài khoản người chơi và nhánh sở trường hiển thị gợi ý (`preferred_role`). | `PK(id)`, `UK(email)`, `IDX(preferred_role)` |
-| `campaigns` | [Campaign.php](server/app/Models/Campaign.php) | Kịch bản trận đấu Co-op (số người yêu cầu, danh sách `branches`, giới hạn thời gian, phạt trừ giây, tên & HP tối đa của Boss). | `PK(id)`, `UK(slug)`, `IDX(difficulty)` |
-| `challenges` | [Challenge.php](server/app/Models/Challenge.php) | Kho ải IT theo nhánh (`frontend`, `backend`, `db_security`) và ải Boss (`boss`), kèm `prerequisite_codes`, `intel_map` (JSON phân phối manh mối chéo), `boss_phase` và `boss_damage`. | `PK(id)`, `UK(campaign_id, code)`, `IDX(branch_code)`, `IDX(boss_phase)`, `IDX(campaign_id, order_index)` |
-| `rooms` | [Room.php](server/app/Models/Room.php) | Phiên chơi Co-op của một đội: `join_code`, trạng thái trận đấu, máu/phase Boss hiện tại, số lần sai, `remaining_seconds` phục vụ BXH, mốc thời gian `started_at`, `ends_at`, `finished_at`. | `PK(id)`, `UK(join_code)`, `IDX(status, remaining_seconds, wrong_attempts)` |
-| `room_members` | [RoomMember.php](server/app/Models/RoomMember.php) | Thành viên trong phòng, nhánh đảm nhận (`branch_code`, cho phép `NULL` khi mới vào sảnh) và trạng thái sẵn sàng (`is_ready`). | `PK(id)`, `UK(room_id, user_id)`, `UK(room_id, branch_code)` |
-| `room_challenge_states` | [RoomChallengeState.php](server/app/Models/RoomChallengeState.php) | Tiến độ mở khóa (`locked`, `unlocked`, `solved`), số lần thử và người giải từng ải trong từng phòng. | `PK(id)`, `UK(room_id, challenge_id)`, `IDX(status)` |
-| `room_events` | [RoomEvent.php](server/app/Models/RoomEvent.php) | Nhật ký trận đấu, cảnh báo trừ giờ `-30s`, log đánh Boss, tín hiệu manh mối (`signal_clue`), chat nhanh và `sos` (`public $timestamps = false`). | `PK(id)`, `IDX(type)`, `IDX(room_id, created_at)` |
+| `users` | [User.php](../server/app/Models/User.php) | Tài khoản người chơi và nhánh sở trường hiển thị gợi ý (`preferred_role`). | `PK(id)`, `UK(email)`, `IDX(preferred_role)` |
+| `campaigns` | [Campaign.php](../server/app/Models/Campaign.php) | Kịch bản trận đấu Co-op (số người yêu cầu, danh sách `branches`, giới hạn thời gian, phạt trừ giây, tên & HP tối đa của Boss). | `PK(id)`, `UK(slug)`, `IDX(difficulty)` |
+| `challenges` | [Challenge.php](../server/app/Models/Challenge.php) | Kho ải IT theo nhánh (`frontend`, `backend`, `db_security`) và ải Boss (`boss`), kèm `prerequisite_codes`, `intel_map` (JSON phân phối manh mối chéo), `boss_phase` và `boss_damage`. | `PK(id)`, `UK(campaign_id, code)`, `IDX(branch_code)`, `IDX(boss_phase)`, `IDX(campaign_id, order_index)` |
+| `rooms` | [Room.php](../server/app/Models/Room.php) | Phiên chơi Co-op của một đội: `join_code`, trạng thái trận đấu, máu/phase Boss hiện tại, số lần sai, `remaining_seconds` phục vụ BXH, mốc thời gian `started_at`, `ends_at`, `finished_at`. | `PK(id)`, `UK(join_code)`, `IDX(status, remaining_seconds, wrong_attempts)` |
+| `room_members` | [RoomMember.php](../server/app/Models/RoomMember.php) | Thành viên trong phòng, nhánh đảm nhận (`branch_code`, cho phép `NULL` khi mới vào sảnh) và trạng thái sẵn sàng (`is_ready`). | `PK(id)`, `UK(room_id, user_id)`, `UK(room_id, branch_code)` |
+| `room_challenge_states` | [RoomChallengeState.php](../server/app/Models/RoomChallengeState.php) | Tiến độ mở khóa (`locked`, `unlocked`, `solved`), số lần thử và người giải từng ải trong từng phòng. | `PK(id)`, `UK(room_id, challenge_id)`, `IDX(status)` |
+| `room_events` | [RoomEvent.php](../server/app/Models/RoomEvent.php) | Nhật ký trận đấu, cảnh báo trừ giờ `-30s`, log đánh Boss, tín hiệu manh mối (`signal_clue`), chat nhanh và `sos` (`public $timestamps = false`). | `PK(id)`, `IDX(type)`, `IDX(room_id, created_at)` |
 
 ---
 
