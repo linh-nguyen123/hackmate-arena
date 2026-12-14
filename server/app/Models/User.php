@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,15 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
     'name',
     'email',
     'password',
-    'avatar_path',
-    'bio',
-    'university',
-    'major',
     'preferred_role',
-    'experience_level',
-    'github_url',
-    'portfolio_url',
-    'is_available',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -43,31 +34,32 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_available' => 'boolean',
         ];
     }
 
-    public function skills(): BelongsToMany
+    /**
+     * Rooms hosted by this user.
+     */
+    public function hostedRooms(): HasMany
     {
-        return $this->belongsToMany(Skill::class)
-            ->withPivot('level')
+        return $this->hasMany(Room::class, 'host_id');
+    }
+
+    /**
+     * Room memberships belonging to this user.
+     */
+    public function roomMemberships(): HasMany
+    {
+        return $this->hasMany(RoomMember::class);
+    }
+
+    /**
+     * Co-op rooms this user participates in.
+     */
+    public function rooms(): BelongsToMany
+    {
+        return $this->belongsToMany(Room::class, 'room_members')
+            ->withPivot(['branch_code', 'is_ready', 'joined_at'])
             ->withTimestamps();
-    }
-
-    public function ownedProjects(): HasMany
-    {
-        return $this->hasMany(Project::class, 'owner_id');
-    }
-
-    public function joinedProjects(): BelongsToMany
-    {
-        return $this->belongsToMany(Project::class, 'project_members')
-            ->withPivot(['role', 'joined_at'])
-            ->withTimestamps();
-    }
-
-    public function applications(): HasMany
-    {
-        return $this->hasMany(Application::class);
     }
 }

@@ -1,6 +1,9 @@
-# HackMate — Thiết kế Cơ sở dữ liệu & Sơ đồ ERD
+# HackMate Arena — Thiết kế Cơ sở dữ liệu & Sơ đồ ERD (Bản Tinh gọn v1)
 
-Tài liệu mô tả cấu trúc cơ sở dữ liệu MySQL `8.4.3` (database `hackmate`, charset `utf8mb4`, collation `utf8mb4_unicode_ci`) được quản lý qua Laravel Migrations tại [server/database/migrations](file:///e:/hackathon-platform/server/database/migrations) và xuất schema chuẩn tại [schema.sql](file:///e:/hackathon-platform/server/sql/schema.sql).
+Tài liệu mô tả cấu trúc cơ sở dữ liệu MySQL `8.4` (database dev `hackmate` và database kiểm thử `hackmate_testing`, charset `utf8mb4`, collation `utf8mb4_unicode_ci`) được quản lý qua Laravel Migrations tại [server/database/migrations](server/database/migrations) và xuất schema chuẩn tại [schema.sql](server/sql/schema.sql) cùng dữ liệu mẫu tại [seed.sql](server/sql/seed.sql).
+
+> [!NOTE]
+> Bản Tinh gọn v1 sử dụng đúng **7 bảng nghiệp vụ** tinh gọn, tập trung trọn vẹn vào vòng lặp Co-op Hackathon Escape & Boss Raid (không tạo các bảng hồ sơ/kỹ năng mở rộng ở v1).
 
 ---
 
@@ -8,15 +11,16 @@ Tài liệu mô tả cấu trúc cơ sở dữ liệu MySQL `8.4.3` (database `h
 
 ```mermaid
 erDiagram
-    users ||--o{ skill_user : "có kỹ năng"
-    skills ||--o{ skill_user : "được gán cho"
-    users ||--o{ projects : "làm chủ (owner_id)"
-    projects ||--o{ project_skill : "sử dụng"
-    skills ||--o{ project_skill : "thuộc tech stack"
-    projects ||--o{ project_members : "có thành viên"
-    users ||--o{ project_members : "tham gia"
-    projects ||--o{ applications : "nhận đơn"
-    users ||--o{ applications : "gửi đơn"
+    users ||--o{ rooms : "chủ phòng (host_id)"
+    campaigns ||--o{ challenges : "gồm các ải và Boss"
+    campaigns ||--o{ rooms : "được chơi trong"
+    rooms ||--o{ room_members : "có thành viên"
+    users ||--o{ room_members : "tham gia"
+    rooms ||--o{ room_challenge_states : "theo dõi tiến độ"
+    challenges ||--o{ room_challenge_states : "trạng thái mở khóa"
+    users ||--o{ room_challenge_states : "giải xong (solved_by_user_id)"
+    rooms ||--o{ room_events : "nhật ký và tín hiệu"
+    users ||--o{ room_events : "phát tín hiệu"
 
     users {
         bigint id PK
@@ -24,118 +28,139 @@ erDiagram
         varchar email UK
         timestamp email_verified_at
         varchar password
-        varchar avatar_path
-        text bio
-        varchar university "IDX"
-        varchar major
         varchar preferred_role "IDX"
-        varchar experience_level
-        varchar github_url
-        varchar portfolio_url
-        tinyint is_available "IDX"
         varchar remember_token
         timestamps created_at_updated_at
     }
 
-    skills {
+    campaigns {
         bigint id PK
-        varchar name UK
-        varchar slug UK
-        varchar category "IDX"
-        timestamps created_at_updated_at
-    }
-
-    skill_user {
-        bigint user_id PK,FK
-        bigint skill_id PK,FK
-        varchar level
-        timestamps created_at_updated_at
-    }
-
-    projects {
-        bigint id PK
-        bigint owner_id FK
         varchar title
         varchar slug UK
-        varchar tagline
         text description
-        varchar hackathon_name
-        varchar status "IDX"
-        varchar cover_image_path
-        varchar repo_url
-        varchar demo_url
-        tinyint max_members
-        json looking_for_roles
+        varchar difficulty "IDX"
+        tinyint required_players
+        json branches
+        int time_limit_seconds
+        smallint wrong_penalty_seconds
+        varchar boss_name
+        int boss_max_hp
         timestamps created_at_updated_at
     }
 
-    project_skill {
-        bigint project_id PK,FK
-        bigint skill_id PK,FK
+    challenges {
+        bigint id PK
+        bigint campaign_id FK,UK
+        varchar code UK
+        varchar branch_code "IDX"
+        tinyint order_index
+        varchar title
+        varchar topic
+        text prompt
+        varchar question_type
+        json options
+        text correct_answer
+        text hint
+        json prerequisite_codes
+        json intel_map
+        tinyint boss_phase "IDX"
+        int boss_damage
+        timestamps created_at_updated_at
     }
 
-    project_members {
+    rooms {
         bigint id PK
-        bigint project_id FK,UK
+        bigint campaign_id FK
+        bigint host_id FK
+        varchar join_code UK
+        varchar team_name
+        varchar status
+        int boss_hp
+        tinyint boss_phase
+        int wrong_attempts
+        int remaining_seconds
+        timestamp started_at
+        timestamp ends_at
+        timestamp finished_at
+        timestamps created_at_updated_at
+    }
+
+    room_members {
+        bigint id PK
+        bigint room_id FK,UK
         bigint user_id FK,UK
-        varchar role
+        varchar branch_code UK
+        tinyint is_ready
         timestamp joined_at
         timestamps created_at_updated_at
     }
 
-    applications {
+    room_challenge_states {
         bigint id PK
-        bigint project_id FK,UK
-        bigint user_id FK,UK
-        varchar desired_role
-        text message
+        bigint room_id FK,UK
+        bigint challenge_id FK,UK
         varchar status "IDX"
-        text reviewer_note
-        timestamp reviewed_at
+        int attempts
+        timestamp unlocked_at
+        bigint solved_by_user_id FK
+        timestamp solved_at
         timestamps created_at_updated_at
+    }
+
+    room_events {
+        bigint id PK
+        bigint room_id FK
+        bigint user_id FK
+        varchar type "IDX"
+        text message
+        json meta
+        timestamp created_at
     }
 ```
 
 > [!NOTE]
-> Ngoài 7 bảng nghiệp vụ trên, MySQL còn có các bảng hạ tầng mặc định của Laravel & Sanctum: `personal_access_tokens` (lưu Bearer token API), `sessions`, `password_reset_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` và `migrations`.
+> Ngoài **7 bảng nghiệp vụ** trên, MySQL còn có các bảng hạ tầng mặc định của Laravel & Sanctum: `personal_access_tokens` (lưu Bearer token API), `sessions`, `password_reset_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` và `migrations`.
 
 ---
 
-## 2. Chi tiết các bảng nghiệp vụ
+## 2. Chi tiết 7 bảng nghiệp vụ
 
 | Bảng | Model tương ứng | Mô tả vai trò | Khóa chính & Ràng buộc nổi bật |
 |---|---|---|---|
-| `users` | [User.php](file:///e:/hackathon-platform/server/app/Models/User.php) | Tài khoản sinh viên/thí sinh và hồ sơ tìm đồng đội (`university`, `preferred_role`, `is_available`, link GitHub/Portfolio). | `PK(id)`, `UK(email)`, `IDX(university)`, `IDX(preferred_role)`, `IDX(is_available)` |
-| `skills` | [Skill.php](file:///e:/hackathon-platform/server/app/Models/Skill.php) | Danh mục kỹ năng chuẩn hóa phục vụ chọn hồ sơ, gắn tech stack và lọc tìm kiếm. | `PK(id)`, `UK(name)`, `UK(slug)`, `IDX(category)` |
-| `skill_user` | *(bảng pivot)* | Liên kết N–N giữa `users` và `skills`, lưu thêm mức độ thành thạo (`level`). | `PK(user_id, skill_id)`, `IDX(skill_id)` |
-| `projects` | [Project.php](file:///e:/hackathon-platform/server/app/Models/Project.php) | Thông tin dự án hackathon: chủ sở hữu (`owner_id`), trạng thái tuyển thành viên, giới hạn `max_members`, vai trò đang tìm (`looking_for_roles`). | `PK(id)`, `UK(slug)`, `IDX(status)` |
-| `project_skill` | *(bảng pivot)* | Liên kết N–N giữa `projects` và `skills` để thể hiện tech stack của dự án. | `PK(project_id, skill_id)`, `IDX(skill_id)` |
-| `project_members` | [ProjectMember.php](file:///e:/hackathon-platform/server/app/Models/ProjectMember.php) | Danh sách thành viên chính thức đang tham gia dự án (bao gồm cả `owner` và các ứng viên đã được duyệt). | `PK(id)`, `UK(project_id, user_id)` |
-| `applications` | [Application.php](file:///e:/hackathon-platform/server/app/Models/Application.php) | Đơn xin gia nhập dự án của sinh viên, lưu `desired_role`, lời nhắn, trạng thái duyệt và ghi chú phản hồi. | `PK(id)`, `UK(project_id, user_id)`, `IDX(status)` |
+| `users` | [User.php](server/app/Models/User.php) | Tài khoản người chơi và nhánh sở trường hiển thị gợi ý (`preferred_role`). | `PK(id)`, `UK(email)`, `IDX(preferred_role)` |
+| `campaigns` | [Campaign.php](server/app/Models/Campaign.php) | Kịch bản trận đấu Co-op (số người yêu cầu, danh sách `branches`, giới hạn thời gian, phạt trừ giây, tên & HP tối đa của Boss). | `PK(id)`, `UK(slug)`, `IDX(difficulty)` |
+| `challenges` | [Challenge.php](server/app/Models/Challenge.php) | Kho ải IT theo nhánh (`frontend`, `backend`, `db_security`) và ải Boss (`boss`), kèm `prerequisite_codes`, `intel_map` (JSON phân phối manh mối chéo), `boss_phase` và `boss_damage`. | `PK(id)`, `UK(campaign_id, code)`, `IDX(branch_code)`, `IDX(boss_phase)`, `IDX(campaign_id, order_index)` |
+| `rooms` | [Room.php](server/app/Models/Room.php) | Phiên chơi Co-op của một đội: `join_code`, trạng thái trận đấu, máu/phase Boss hiện tại, số lần sai, `remaining_seconds` phục vụ BXH, mốc thời gian `started_at`, `ends_at`, `finished_at`. | `PK(id)`, `UK(join_code)`, `IDX(status, remaining_seconds, wrong_attempts)` |
+| `room_members` | [RoomMember.php](server/app/Models/RoomMember.php) | Thành viên trong phòng, nhánh đảm nhận (`branch_code`, cho phép `NULL` khi mới vào sảnh) và trạng thái sẵn sàng (`is_ready`). | `PK(id)`, `UK(room_id, user_id)`, `UK(room_id, branch_code)` |
+| `room_challenge_states` | [RoomChallengeState.php](server/app/Models/RoomChallengeState.php) | Tiến độ mở khóa (`locked`, `unlocked`, `solved`), số lần thử và người giải từng ải trong từng phòng. | `PK(id)`, `UK(room_id, challenge_id)`, `IDX(status)` |
+| `room_events` | [RoomEvent.php](server/app/Models/RoomEvent.php) | Nhật ký trận đấu, cảnh báo trừ giờ `-30s`, log đánh Boss, tín hiệu manh mối (`signal_clue`), chat nhanh và `sos` (`public $timestamps = false`). | `PK(id)`, `IDX(type)`, `IDX(room_id, created_at)` |
 
 ---
 
-## 3. Khóa ngoại (`ON DELETE CASCADE`) & Ràng buộc toàn vẹn
+## 3. Khóa ngoại & Ràng buộc toàn vẹn
 
-Tất cả các khóa ngoại trong hệ thống đều cấu hình **`ON DELETE CASCADE`** để đảm bảo dữ liệu mồ côi không tồn tại khi xóa bản ghi cha:
+### 3.1. Hành vi khóa ngoại (`ON DELETE CASCADE` & `ON DELETE SET NULL`)
+- **Dọn sạch dữ liệu phụ thuộc khi xóa bản ghi cha (`ON DELETE CASCADE`):**
+  - `challenges.campaign_id` → `campaigns.id`
+  - `rooms.campaign_id` → `campaigns.id`
+  - `room_members.room_id` → `rooms.id`
+  - `room_members.user_id` → `users.id`
+  - `room_challenge_states.room_id` → `rooms.id`
+  - `room_challenge_states.challenge_id` → `challenges.id`
+  - `room_events.room_id` → `rooms.id`
+- **Bảo toàn lịch sử trận đấu & Bảng xếp hạng khi user bị xóa (`ON DELETE SET NULL`):**
+  - `rooms.host_id` → `users.id` (`nullable`, `nullOnDelete`) — tránh xóa user làm xóa dây chuyền phòng đã thắng trên BXH.
+  - `room_challenge_states.solved_by_user_id` → `users.id` (`nullable`, `nullOnDelete`)
+  - `room_events.user_id` → `users.id` (`nullable`, `nullOnDelete`) — đồng thời hỗ trợ sự kiện hệ thống không gắn với user cụ thể.
 
-- `skill_user.user_id` → `users.id` (`ON DELETE CASCADE`)
-- `skill_user.skill_id` → `skills.id` (`ON DELETE CASCADE`)
-- `projects.owner_id` → `users.id` (`ON DELETE CASCADE`)
-- `project_skill.project_id` → `projects.id` (`ON DELETE CASCADE`)
-- `project_skill.skill_id` → `skills.id` (`ON DELETE CASCADE`)
-- `project_members.project_id` → `projects.id` (`ON DELETE CASCADE`)
-- `project_members.user_id` → `users.id` (`ON DELETE CASCADE`)
-- `applications.project_id` → `projects.id` (`ON DELETE CASCADE`)
-- `applications.user_id` → `users.id` (`ON DELETE CASCADE`)
-
-**Các ràng buộc duy nhất (`UNIQUE`) & Khóa chính tổ hợp:**
+### 3.2. Các ràng buộc duy nhất (`UNIQUE`)
 1. `users(email)` — Mỗi email chỉ đăng ký 1 tài khoản.
-2. `skills(name)`, `skills(slug)` — Không trùng tên hoặc slug kỹ năng.
-3. `projects(slug)` — Mỗi dự án có đường dẫn slug duy nhất.
-4. `skill_user(user_id, skill_id)` và `project_skill(project_id, skill_id)` — Một người hoặc một dự án không thể gắn trùng cùng một kỹ năng nhiều lần.
-5. `project_members(project_id, user_id)` — Một người dùng chỉ nằm trong danh sách thành viên của một dự án tối đa 1 lần.
-6. `applications(project_id, user_id)` — Mỗi người dùng chỉ giữ tối đa 1 hồ sơ ứng tuyển trên mỗi dự án, tránh spam trùng lặp.
+2. `campaigns(slug)` — Không trùng slug chiến dịch.
+3. `challenges(campaign_id, code)` — Mã ải (`FE-1`, `BE-2`, `BOSS-1FE`, `BOSS-FINAL`...) là duy nhất trong phạm vi một chiến dịch.
+4. `rooms(join_code)` — Mã mời vào phòng là duy nhất trên toàn hệ thống.
+5. `room_members(room_id, user_id)` — Một người dùng chỉ vào một phòng tối đa 1 lần.
+6. `room_members(room_id, branch_code)` — Mỗi nhánh trong một phòng chỉ do tối đa 1 thành viên đảm nhận. Trong MySQL 8.4, ràng buộc `UNIQUE` cho phép nhiều giá trị `NULL`, nên nhiều thành viên mới vào sảnh có thể giữ `branch_code = NULL` cùng lúc trước khi chọn nhánh mà không xung đột.
+7. `room_challenge_states(room_id, challenge_id)` — Mỗi ải chỉ có đúng 1 bản ghi tiến độ trong mỗi phòng.
 
 ---
 
@@ -145,8 +170,10 @@ Hệ thống dùng chuỗi thuần (`VARCHAR`) thay cho PHP Enum để giữ bac
 
 | Trường | Bảng | Giá trị hợp lệ | Ý nghĩa |
 |---|---|---|---|
-| `status` | `projects` | `recruiting`, `in_progress`, `completed` | Đang tuyển / Đang làm / Đã hoàn thành |
-| `status` | `applications` | `pending`, `accepted`, `rejected`, `withdrawn` | Chờ duyệt / Đã duyệt / Từ chối / Đã rút đơn |
-| `preferred_role` / `role` / `desired_role` | `users` / `project_members` / `applications` | `frontend`, `backend`, `fullstack`, `mobile`, `ui_ux`, `ai_ml`, `devops`, `pm` | Vai trò chuyên môn trong đội hackathon |
-| `category` | `skills` | `language`, `framework`, `database`, `design`, `ai_ml`, `tool` | Nhóm kỹ năng phục vụ phân loại & bộ lọc |
-| `experience_level` / `level` | `users` / `skill_user` | `beginner`, `intermediate`, `advanced` | Mức độ kinh nghiệm |
+| `preferred_role` | `users` | `frontend`, `backend`, `db_security` | Nhánh sở trường gợi ý trên giao diện |
+| `difficulty` | `campaigns` | `easy`, `medium`, `hard` | Mức độ thử thách của chiến dịch |
+| `branch_code` | `challenges` / `room_members` | `frontend`, `backend`, `db_security`, `boss` *(chỉ trong `challenges`)* | Phân khu chuyên môn của ải / thành viên |
+| `question_type` | `challenges` | `mcq`, `text_flag` | Trắc nghiệm (`options`) / Nhập chuỗi Flag (hỗ trợ nhiều đáp án cách nhau bởi `\|\|\|`) |
+| `status` | `rooms` | `waiting`, `playing`, `boss_fight`, `victory`, `failed` | Sảnh chờ / Đang phá nhánh / Đang đấu Boss / Thắng / Hết giờ thua |
+| `status` | `room_challenge_states` | `locked`, `unlocked`, `solved` | Đang khóa / Đã mở để giải / Đã giải xong |
+| `type` | `room_events` | `system`, `solve`, `wrong_penalty`, `boss_hit`, `chat`, `signal_clue`, `sos` | Hệ thống / Giải ải / Phạt `-30s` / Trừ HP Boss / Chat / Đẩy manh mối / Khẩn cấp |

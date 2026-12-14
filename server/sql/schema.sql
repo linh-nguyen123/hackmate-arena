@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.4.13, for Linux (x86_64)
 --
--- Host: 127.0.0.1    Database: hackmate
+-- Host: localhost    Database: hackmate
 -- ------------------------------------------------------
--- Server version	8.4.3
+-- Server version	8.4.13
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -14,33 +14,6 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-
---
--- Table structure for table `applications`
---
-
-DROP TABLE IF EXISTS `applications`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `applications` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `project_id` bigint unsigned NOT NULL,
-  `user_id` bigint unsigned NOT NULL,
-  `desired_role` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
-  `reviewer_note` text COLLATE utf8mb4_unicode_ci,
-  `reviewed_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `applications_project_id_user_id_unique` (`project_id`,`user_id`),
-  KEY `applications_user_id_foreign` (`user_id`),
-  KEY `applications_status_index` (`status`),
-  CONSTRAINT `applications_project_id_foreign` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `applications_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `cache`
@@ -72,6 +45,68 @@ CREATE TABLE `cache_locks` (
   PRIMARY KEY (`key`),
   KEY `cache_locks_expiration_index` (`expiration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `campaigns`
+--
+
+DROP TABLE IF EXISTS `campaigns`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `campaigns` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `difficulty` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'medium',
+  `required_players` tinyint unsigned NOT NULL DEFAULT '2',
+  `branches` json NOT NULL,
+  `time_limit_seconds` int unsigned NOT NULL DEFAULT '600',
+  `wrong_penalty_seconds` smallint unsigned NOT NULL DEFAULT '30',
+  `boss_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `boss_max_hp` int unsigned NOT NULL DEFAULT '500',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `campaigns_slug_unique` (`slug`),
+  KEY `campaigns_difficulty_index` (`difficulty`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `challenges`
+--
+
+DROP TABLE IF EXISTS `challenges`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `challenges` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `campaign_id` bigint unsigned NOT NULL,
+  `code` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `branch_code` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `order_index` tinyint unsigned NOT NULL,
+  `title` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `topic` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `prompt` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `question_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `options` json DEFAULT NULL,
+  `correct_answer` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `hint` text COLLATE utf8mb4_unicode_ci,
+  `prerequisite_codes` json DEFAULT NULL,
+  `intel_map` json DEFAULT NULL,
+  `boss_phase` tinyint unsigned DEFAULT NULL,
+  `boss_damage` int unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `challenges_campaign_id_code_unique` (`campaign_id`,`code`),
+  KEY `challenges_campaign_id_order_index_index` (`campaign_id`,`order_index`),
+  KEY `challenges_branch_code_index` (`branch_code`),
+  KEY `challenges_boss_phase_index` (`boss_phase`),
+  CONSTRAINT `challenges_campaign_id_foreign` FOREIGN KEY (`campaign_id`) REFERENCES `campaigns` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -193,74 +228,114 @@ CREATE TABLE `personal_access_tokens` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `project_members`
+-- Table structure for table `room_challenge_states`
 --
 
-DROP TABLE IF EXISTS `project_members`;
+DROP TABLE IF EXISTS `room_challenge_states`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `project_members` (
+CREATE TABLE `room_challenge_states` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `project_id` bigint unsigned NOT NULL,
+  `room_id` bigint unsigned NOT NULL,
+  `challenge_id` bigint unsigned NOT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'locked',
+  `attempts` int unsigned NOT NULL DEFAULT '0',
+  `unlocked_at` timestamp NULL DEFAULT NULL,
+  `solved_by_user_id` bigint unsigned DEFAULT NULL,
+  `solved_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `room_challenge_states_room_id_challenge_id_unique` (`room_id`,`challenge_id`),
+  KEY `room_challenge_states_challenge_id_foreign` (`challenge_id`),
+  KEY `room_challenge_states_solved_by_user_id_foreign` (`solved_by_user_id`),
+  KEY `room_challenge_states_status_index` (`status`),
+  CONSTRAINT `room_challenge_states_challenge_id_foreign` FOREIGN KEY (`challenge_id`) REFERENCES `challenges` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `room_challenge_states_room_id_foreign` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `room_challenge_states_solved_by_user_id_foreign` FOREIGN KEY (`solved_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `room_events`
+--
+
+DROP TABLE IF EXISTS `room_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `room_events` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `room_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `meta` json DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `room_events_user_id_foreign` (`user_id`),
+  KEY `room_events_room_id_created_at_index` (`room_id`,`created_at`),
+  KEY `room_events_type_index` (`type`),
+  CONSTRAINT `room_events_room_id_foreign` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `room_events_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `room_members`
+--
+
+DROP TABLE IF EXISTS `room_members`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `room_members` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `room_id` bigint unsigned NOT NULL,
   `user_id` bigint unsigned NOT NULL,
-  `role` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `branch_code` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_ready` tinyint(1) NOT NULL DEFAULT '0',
   `joined_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `project_members_project_id_user_id_unique` (`project_id`,`user_id`),
-  KEY `project_members_user_id_foreign` (`user_id`),
-  CONSTRAINT `project_members_project_id_foreign` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `project_members_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  UNIQUE KEY `room_members_room_id_user_id_unique` (`room_id`,`user_id`),
+  UNIQUE KEY `room_members_room_id_branch_code_unique` (`room_id`,`branch_code`),
+  KEY `room_members_user_id_foreign` (`user_id`),
+  CONSTRAINT `room_members_room_id_foreign` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `room_members_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `project_skill`
+-- Table structure for table `rooms`
 --
 
-DROP TABLE IF EXISTS `project_skill`;
+DROP TABLE IF EXISTS `rooms`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `project_skill` (
-  `project_id` bigint unsigned NOT NULL,
-  `skill_id` bigint unsigned NOT NULL,
-  PRIMARY KEY (`project_id`,`skill_id`),
-  KEY `project_skill_skill_id_index` (`skill_id`),
-  CONSTRAINT `project_skill_project_id_foreign` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `project_skill_skill_id_foreign` FOREIGN KEY (`skill_id`) REFERENCES `skills` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `projects`
---
-
-DROP TABLE IF EXISTS `projects`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `projects` (
+CREATE TABLE `rooms` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `owner_id` bigint unsigned NOT NULL,
-  `title` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `tagline` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `hackathon_name` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'recruiting',
-  `cover_image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `repo_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `demo_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `max_members` tinyint unsigned NOT NULL DEFAULT '4',
-  `looking_for_roles` json DEFAULT NULL,
+  `campaign_id` bigint unsigned NOT NULL,
+  `host_id` bigint unsigned DEFAULT NULL,
+  `join_code` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `team_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'waiting',
+  `boss_hp` int unsigned NOT NULL,
+  `boss_phase` tinyint unsigned NOT NULL DEFAULT '0',
+  `wrong_attempts` int unsigned NOT NULL DEFAULT '0',
+  `remaining_seconds` int unsigned DEFAULT NULL,
+  `started_at` timestamp NULL DEFAULT NULL,
+  `ends_at` timestamp NULL DEFAULT NULL,
+  `finished_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `projects_slug_unique` (`slug`),
-  KEY `projects_owner_id_foreign` (`owner_id`),
-  KEY `projects_status_index` (`status`),
-  CONSTRAINT `projects_owner_id_foreign` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  UNIQUE KEY `rooms_join_code_unique` (`join_code`),
+  KEY `rooms_campaign_id_foreign` (`campaign_id`),
+  KEY `rooms_host_id_foreign` (`host_id`),
+  KEY `rooms_status_remaining_seconds_wrong_attempts_index` (`status`,`remaining_seconds`,`wrong_attempts`),
+  CONSTRAINT `rooms_campaign_id_foreign` FOREIGN KEY (`campaign_id`) REFERENCES `campaigns` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `rooms_host_id_foreign` FOREIGN KEY (`host_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -284,47 +359,6 @@ CREATE TABLE `sessions` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `skill_user`
---
-
-DROP TABLE IF EXISTS `skill_user`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `skill_user` (
-  `user_id` bigint unsigned NOT NULL,
-  `skill_id` bigint unsigned NOT NULL,
-  `level` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`user_id`,`skill_id`),
-  KEY `skill_user_skill_id_index` (`skill_id`),
-  CONSTRAINT `skill_user_skill_id_foreign` FOREIGN KEY (`skill_id`) REFERENCES `skills` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `skill_user_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `skills`
---
-
-DROP TABLE IF EXISTS `skills`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `skills` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `category` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `skills_name_unique` (`name`),
-  UNIQUE KEY `skills_slug_unique` (`slug`),
-  KEY `skills_category_index` (`category`)
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
 -- Table structure for table `users`
 --
 
@@ -337,24 +371,14 @@ CREATE TABLE `users` (
   `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email_verified_at` timestamp NULL DEFAULT NULL,
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `avatar_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `bio` text COLLATE utf8mb4_unicode_ci,
-  `university` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `major` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `preferred_role` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `experience_level` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'intermediate',
-  `github_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `portfolio_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `is_available` tinyint(1) NOT NULL DEFAULT '1',
+  `preferred_role` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`),
-  KEY `users_university_index` (`university`),
-  KEY `users_preferred_role_index` (`preferred_role`),
-  KEY `users_is_available_index` (`is_available`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  KEY `users_preferred_role_index` (`preferred_role`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -366,4 +390,4 @@ CREATE TABLE `users` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-30  0:01:26
+-- Dump completed on 2026-12-11  8:49:37

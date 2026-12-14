@@ -7,16 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'project_id',
+    'room_id',
     'user_id',
-    'desired_role',
+    'type',
     'message',
-    'status',
-    'reviewer_note',
-    'reviewed_at',
+    'meta',
+    'created_at',
 ])]
-class Application extends Model
+class RoomEvent extends Model
 {
+    public $timestamps = false;
+
     /**
      * Get the attributes that should be cast.
      *
@@ -25,15 +26,22 @@ class Application extends Model
     protected function casts(): array
     {
         return [
-            'reviewed_at' => 'datetime',
+            'meta' => 'array',
+            'created_at' => 'datetime',
         ];
     }
 
-    public function project(): BelongsTo
+    /**
+     * Room where this event occurred.
+     */
+    public function room(): BelongsTo
     {
-        return $this->belongsTo(Project::class);
+        return $this->belongsTo(Room::class);
     }
 
+    /**
+     * User who triggered this event, if any.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

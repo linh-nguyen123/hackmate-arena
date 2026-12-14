@@ -1,76 +1,66 @@
-# Tech stack — HackMate (Hackathon Platform)
+# Tech stack — HackMate Arena (Bản Tinh gọn v1)
 
-Nền tảng tìm teammate cho hackathon và showcase project — đồ án môn Web Development.
-Cập nhật: 2026-11-16. Trạng thái: **đã chốt và đã dựng khung (bước 1 hoàn thành)**.
+Web game thi đấu Hackathon theo mô hình **Co-op Escape Room & Boss Raid** chủ đề công nghệ/IT — đồ án môn Web Development.  
+Trạng thái: **kiến trúc tinh gọn v1 (7 bảng, 13 API trong 3 Controllers, 6 trang UI, hỗ trợ song song Linux Docker & Windows Laragon)**.
 
 ## 1. Quyết định đã chốt
 
-| Hạng mục | Quyết định | Phiên bản thực tế đang cài |
+| Hạng mục | Quyết định | Phiên bản / Cấu hình |
 |---|---|---|
-| Backend | **Laravel** trong `server/` | Laravel **13.42**, PHP **8.3.36** |
-| Database | **MySQL** (data dir riêng của dự án: `.mysql/data`) | MySQL **8.4.3** |
-| Truy cập DB | Eloquent + Query Builder/`DB::` cho query báo cáo; schema do **migration** quản lý, dump lại ra `server/sql/schema.sql` | — |
-| Xác thực | **Laravel Sanctum** personal access token, gửi `Authorization: Bearer <token>`, lưu `localStorage` | Sanctum **4.4** |
-| Frontend | **React + Vite + React Router** trong `client/` | React 19, Vite 8 |
-| CSS/UI | **Tailwind CSS 4** (`@tailwindcss/vite`) + `lucide-react` | Tailwind 4 |
-| Gọi API | **axios** (instance + interceptor gắn token, xử lý 401) | — |
-| State | **Context API** (auth) + custom hooks | — |
-| Upload ảnh | Laravel **Storage public disk** (`FILESYSTEM_DISK=public`, đã `storage:link`) | — |
-| Tool cho AI agent | **Laravel Boost** (MCP, sinh `server/AGENTS.md`, `server/CLAUDE.md`) | Boost **2.10** |
-| DB GUI | **HeidiSQL** (có sẵn trong Laragon) | — |
-| Kiểm thử (tuỳ chọn) | PHPUnit (có sẵn) + Vitest (thêm sau nếu cần) | — |
+| Backend | **Laravel** trong `server/` (kiến trúc tinh gọn **3 Controllers**, không tạo `Enums/`, `Factories/`, `Policies/`, `Services/`, `Http/Requests/`, `Http/Resources/`) | Laravel **13**, PHP **8.3+** (`pdo_mysql`) |
+| Database | **MySQL 8.4** cho cả dev (`hackmate`) lẫn PHPUnit (`hackmate_testing`), không dùng SQLite | MySQL **8.4** |
+| Hạ tầng đa nền tảng | **Linux/macOS:** `docker-compose.yml` (`mysql:8.4`) + `scripts/{mysql.sh, dev.sh}`<br>**Windows:** Laragon + `scripts/{mysql.ps1, dev.ps1}`<br>**Điều phối chung:** `scripts/run.mjs` qua `npm run dev` / `db:start` / `db:stop` / `db:status` | Docker Compose / Laragon |
+| Truy cập DB | Eloquent + `DB::transaction` / `lockForUpdate()`; schema quản lý qua migrations, dump ra `server/sql/{schema.sql, seed.sql}` | — |
+| Đồng bộ Co-op | **Polling 1 giây** bằng `setTimeout` đệ quy (`GET /api/rooms/{code}/state`) + các request **POST/PATCH trả state mới** + đồng bộ đồng hồ theo `server_now` | — |
+| Xác thực | **Laravel Sanctum** personal access token (`Authorization: Bearer <token>`, lưu `localStorage`) + `active_room` trên `/api/me` | Sanctum **4** |
+| Frontend | **React + Vite + React Router** trong `client/` (**6 trang**) | React 19, Vite 8 |
+| CSS/UI | **Tailwind CSS 4** (`@tailwindcss/vite`) + `lucide-react`, chủ đề **Dark Cyber / War Room** | Tailwind 4 |
+| Gọi API | **axios** (1 file `client/src/api/client.js`, interceptor gắn token, xử lý `401`) | — |
+| Kiểm thử | PHPUnit chạy trên **MySQL `hackmate_testing`** (`server/phpunit.xml`) + Laravel Pint + Oxlint / Vite build | PHPUnit 12 |
 
-## 2. Phạm vi chức năng (bản đầu tiên)
+## 2. Phạm vi chức năng (v1)
 
-- Đăng ký / đăng nhập / đăng xuất, xem thông tin bản thân.
-- Profile: thông tin cá nhân, kỹ năng (skills), vai trò mong muốn, link GitHub/portfolio.
-- Tìm teammate: danh sách người dùng, lọc theo kỹ năng / vai trò / trường.
-- Project & showcase: tạo project, mô tả, công nghệ dùng, ảnh, trạng thái; danh sách + trang chi tiết.
-- Ứng tuyển / ghép nhóm: gửi yêu cầu tham gia project, chủ project duyệt/từ chối.
-
-Ngoài phạm vi (mở rộng sau): chat realtime, trang admin, thông báo email.
+- **Auth & Tự động khôi phục phiên (`active_room`):** Đăng ký / đăng nhập / đăng xuất; `/api/me` và `/api/login` trả kèm `active_room` để tự đưa người chơi quay lại Lobby/Arena khi tải lại trang.
+- **Sảnh Chiến dịch & Bảng xếp hạng:** Xem 2 chiến dịch IT (2 người & 3 người), tạo phòng (`join_code`), nhập mã tham gia phòng, xem bảng xếp hạng các đội chiến thắng (xếp theo `remaining_seconds` & `wrong_attempts`).
+- **Sảnh Lập đội (Lobby):** Chọn nhánh độc lập (`frontend`, `backend`, `db_security` — cưỡng chế duy nhất bằng `UNIQUE(room_id, branch_code)`), bật/tắt sẵn sàng, rời phòng khi đang chờ, chủ phòng khởi chạy trận đấu.
+- **Đấu trường Phối hợp (Arena):**
+  - Đồng hồ đếm ngược chung đồng bộ theo `server_now`, trả lời sai trừ `wrong_penalty_seconds` (`30s`) của cả đội.
+  - Bản đồ phân nhánh với khóa liên hoàn (`prerequisite_codes`) và bất đối xứng thông tin (`intel_map` → `held_intel` lọc riêng cho từng nhánh).
+  - 2 dạng câu hỏi `mcq` và `text_flag` (hỗ trợ nhiều đáp án cách nhau bởi `|||`), kèm gợi ý `hint` miễn phí.
+  - Hộp truyền tin & Nhật ký đội (`signal_clue`, `chat`, `sos`).
+- **Đấu Boss 2 bước & Kết quả:** Phá khiên theo nhánh ở `boss_phase = 1` → hợp lực giải `BOSS-FINAL` (`boss_phase = 2`, nhận mảnh ghép cho từng nhánh qua `intel_map`), tổng `boss_damage === boss_max_hp` nên hạ xong `BOSS-FINAL` đưa `boss_hp` về `0` và thắng ngay → màn hình Kết quả.
 
 ## 3. Cấu trúc thư mục
 
-```
+```text
 hackathon-platform/
 ├─ server/                        # Laravel 13 (API)
-│  ├─ app/Models
-│  ├─ app/Http/Controllers
-│  ├─ app/Http/Requests            # FormRequest validate
-│  ├─ app/Policies                 # phân quyền sửa/xoá project
-│  ├─ routes/api.php
-│  ├─ database/migrations
-│  ├─ database/seeders
-│  ├─ sql/{schema.sql, seed.sql}   # dump lại cho báo cáo
-│  ├─ storage/app/public/          # ảnh upload
-│  ├─ AGENTS.md, CLAUDE.md         # hướng dẫn do Laravel Boost sinh ra
-│  └─ .env                         # cấu hình MySQL, APP_URL...
-├─ client/                        # React + Vite
-│  └─ src/{api,components,pages,context,hooks,layouts,styles,utils}
-├─ docs/                          # tech-stack.md, ERD, API.md, kịch bản demo
+│  ├─ app/Models                  # 7 Models: User, Campaign, Challenge, Room, RoomMember, RoomChallengeState, RoomEvent
+│  ├─ app/Http/Controllers        # 3 Controllers (Phase 2): AuthController, RoomController, GameplayController
+│  ├─ routes/api.php              # 13 API endpoints (Phase 2)
+│  ├─ database/migrations         # 7 bảng nghiệp vụ + bảng hệ thống Laravel/Sanctum
+│  ├─ database/seeders            # UserSeeder, CampaignSeeder, RoomSeeder, DatabaseSeeder
+│  ├─ sql/{schema.sql, seed.sql}  # dump MySQL 8.4
+│  └─ phpunit.xml                 # cấu hình DB_DATABASE=hackmate_testing (MySQL)
+├─ client/                        # React + Vite (Dark Cyber UI, 6 trang)
+│  └─ src/
+│     ├─ api/client.js            # Axios client & hàm gọi 13 API
+│     ├─ context/AuthContext.jsx
+│     ├─ components/              # Navbar.jsx, ProtectedRoute.jsx
+│     └─ pages/                   # LoginPage, RegisterPage, HomePage, LobbyPage, ArenaPage, ResultPage
+├─ docs/                          # IMPLEMENTATION.md, ERD.md, FLOW_MAP.md, tech-stack.md
 ├─ scripts/
-│  ├─ dev.ps1                     # chạy đồng thời API + client
-│  ├─ mysql.ps1                   # start/stop MySQL của dự án
-│  └─ init-db.sql                 # tạo database + user hackmate
-├─ .mysql/                        # data + log MySQL local (không commit)
-└─ package.json                   # npm run dev / db:start / db:stop
+│  ├─ run.mjs                     # tự chọn .ps1 (Windows) hoặc .sh (Linux/macOS)
+│  ├─ mysql.sh / dev.sh           # script Linux/macOS dùng Docker MySQL 8.4
+│  ├─ mysql.ps1 / dev.ps1         # script Windows dùng Laragon
+│  └─ init-db.sql                 # tạo 2 DB hackmate & hackmate_testing + cấp quyền user hackmate
+├─ docker-compose.yml             # MySQL 8.4 ở 127.0.0.1:3306
+└─ package.json                   # npm run dev / db:start / db:stop / db:status
 ```
 
-## 4. Môi trường máy đã kiểm tra
+## 4. Cấu hình môi trường & Lệnh chạy
 
-| Thành phần | Phiên bản / đường dẫn |
-|---|---|
-| PHP | 8.3.36 — `C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64\php.exe` |
-| Composer | 2.10.3 — `C:\laragon\bin\composer\composer.phar` |
-| MySQL | 8.4.3 — `C:\laragon\bin\mysql\mysql-8.4.3-winx64` (bản cài Laragon **thiếu thư mục `lib/`**, xem mục 7) |
-| Node / npm | v26.13.0 / 11.20.0 |
-| Extension PHP | `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `gd`, `intl`, `curl` (extension `zip` đang tắt; Composer dùng `unzip` của Git) |
-
-## 5. Cấu hình đã tạo
-
-`server/.env` (đã cấu hình, giữ nguyên `APP_KEY`):
-
+`server/.env`:
 ```dotenv
 APP_NAME=HackMate
 APP_URL=http://localhost:5000
@@ -80,61 +70,36 @@ DB_PORT=3306
 DB_DATABASE=hackmate
 DB_USERNAME=hackmate
 DB_PASSWORD=hackmate123
-FILESYSTEM_DISK=public
 CLIENT_URL=http://localhost:5173
-SANCTUM_TOKEN_TTL=10080      # 7 ngày (phút)
+SANCTUM_TOKEN_TTL=10080
 ```
 
-`client/.env`: `VITE_API_URL=http://localhost:5000/api`
+`server/phpunit.xml`: dùng `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=hackmate_testing`, `DB_USERNAME=hackmate`, `DB_PASSWORD=hackmate123`.
 
-Vite proxy (dev): `/api` và `/storage` → `http://localhost:5000`.
-
-## 6. Lệnh chạy
-
-```powershell
-# Một lần duy nhất: cài đặt nếu clone repo mới
-cd server; composer install
-cd ..\client; npm install
-
-# Chạy toàn bộ (MySQL + Laravel :5000 + Vite :5173) — từ thư mục gốc
+```bash
+# Chạy toàn bộ (MySQL + Laravel :5000 + Vite :5173) trên cả Linux và Windows
 npm run dev
 
-# Hoặc quản lý MySQL riêng
+# Quản lý riêng MySQL
 npm run db:start
 npm run db:stop
 npm run db:status
 
-# Làm việc với DB
+# Migrate, seed và chạy PHPUnit
 cd server
-php artisan migrate
-php artisan db:seed
-php artisan schema:dump          # xuất database/schema/mysql-schema.sql
+php artisan migrate:fresh --seed
+php artisan test --compact
 ```
 
-Mở http://localhost:5173 (client), http://localhost:5000/api (API), http://localhost:5000/up (health check).
+## 5. Hướng phát triển v2
 
-## 7. Lưu ý môi trường (quan trọng)
+- **Boss Phase 3 (Synchronized Override):** Thêm `override_pressed_at` vào `room_members` và API kích hoạt đồng bộ 15s sau `BOSS-FINAL`.
+- **WebSocket / Laravel Reverb:** Nâng cấp từ polling 1s sang push real-time.
+- **Hồ sơ & Kỹ năng:** Bổ sung `skills`, `skill_user`, upload avatar, thêm dạng câu hỏi `code_line` và giao diện Admin tạo chiến dịch.
 
-1. **MySQL của Laragon bị thiếu thư mục `lib/`** (không có `lib/plugin/component_reference_cache.dll`) nên
-   binary `mysqld` của Laragon không khởi động được khi dùng data dir mặc định.
-   → Dự án dùng **data dir riêng trong repo** `.mysql/data` (đã khởi tạo bằng chính `mysqld` 8.4.3, chạy tốt).
-   Chỉ cần `npm run db:start` là có MySQL, không phụ thuộc Laragon UI.
-2. **PHP và Composer chưa có trên PATH** → các script trong `scripts/` dùng đường dẫn tuyệt đối.
-   Nếu chạy tay, thêm vào PATH:
-   `C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64;C:\laragon\bin\composer;C:\Program Files\Git\usr\bin`
-3. **Extension `zip` đang tắt** → Composer cần `unzip` của Git trong PATH (đã xử lý trong lệnh cài đặt).
-   Có thể bật `extension=zip` trong `php.ini` nếu muốn.
-4. **Cache trong repo**: Composer dùng `.composer/`, npm dùng `.npm-cache/` (đã gitignore) để tránh lỗi
-   quyền khi chạy trong môi trường sandbox.
-5. **CORS**: cấu hình mặc định của Laravel cho `api/*` với `Access-Control-Allow-Origin: *`.
-   Vì dùng Bearer token (không dùng cookie) nên đủ cho dev; có thể siết về `CLIENT_URL` khi cần.
+## 6. Lộ trình 4 Phase
 
-## 8. Lộ trình
-
-0. ✅ Chốt stack và phạm vi.
-1. ✅ Dựng khung: Laravel 13 trong `server/`, React + Vite + Tailwind trong `client/`, Sanctum, MySQL `hackmate`, `.env`, script chạy dev.
-2. ⏳ ERD + migrations + seeders dữ liệu mẫu (tiếng Việt), dump `server/sql/schema.sql` và `seed.sql`.
-3. ⏳ API: auth (register/login/logout/me), profile/skills, tìm teammate, projects, ứng tuyển.
-4. ⏳ Client: layout, router, AuthContext, các trang Login/Register, Profile, Discover, Projects, tạo project.
-5. ⏳ Upload ảnh, polish Tailwind, seed demo.
-6. ⏳ `docs/API.md`, ERD, kịch bản demo + kiểm thử.
+1. ✅ **Phase 1:** Hạ tầng cross-platform, 7 bảng nghiệp vụ, 7 Models, Seeders (2 chiến dịch IT + 3 phòng thắng mẫu), `server/sql/{schema.sql, seed.sql}`, đồng bộ 5 tài liệu & cập nhật [docs/FLOW_MAP.md](FLOW_MAP.md).
+2. ⏳ **Phase 2:** 13 API endpoints trong 3 Controllers + PHPUnit kiểm chứng trên `hackmate_testing`.
+3. ⏳ **Phase 3:** Giao diện Dark Cyber cho Auth, Resume `active_room`, Sảnh Chiến dịch, Bảng xếp hạng & Lobby.
+4. ⏳ **Phase 4:** Giao diện Đấu trường Mở khóa, Hộp Manh mối đồng đội, Đấu Boss 2 bước, Màn hình Kết quả & kiểm thử E2E nhiều tab.

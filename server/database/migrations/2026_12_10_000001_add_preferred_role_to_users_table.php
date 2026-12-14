@@ -11,12 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('skills', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 80)->unique();
-            $table->string('slug', 80)->unique();
-            $table->string('category', 40)->index();
-            $table->timestamps();
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('preferred_role', 30)->nullable()->index()->after('password');
         });
     }
 
@@ -25,6 +21,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('skills');
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropIndex(['preferred_role']);
+            $table->dropColumn('preferred_role');
+        });
     }
 };

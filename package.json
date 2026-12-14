@@ -2,11 +2,11 @@
   "name": "hackathon-platform",
   "private": true,
   "version": "0.1.0",
-  "description": "HackMate — nền tảng tìm teammate cho hackathon và showcase project",
+  "description": "HackMate Arena — Web game Co-op Hackathon Escape & Boss Raid",
   "scripts": {
-    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1",
-    "db:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/mysql.ps1 start",
-    "db:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/mysql.ps1 stop",
-    "db:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/mysql.ps1 status"
+    "dev": "node scripts/run.mjs dev",
+    "db:start": "node scripts/run.mjs db:start",
+    "db:stop": "node scripts/run.mjs db:stop",
+    "db:status": "node scripts/run.mjs db:status"
   }
 }
