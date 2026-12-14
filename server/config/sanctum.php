@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => env('SANCTUM_TOKEN_TTL', 10080) === ''
+        ? 10080
+        : (int) env('SANCTUM_TOKEN_TTL', 10080),
 
     /*
     |--------------------------------------------------------------------------
