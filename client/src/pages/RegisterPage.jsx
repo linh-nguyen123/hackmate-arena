@@ -62,7 +62,7 @@ export default function RegisterPage() {
       setFieldErrors(apiFieldErrors)
       if (!err?.response) {
         setError(
-          'Không thể kết nối tới máy chủ API (/api → http://127.0.0.1:5000). Vui lòng khởi động Laravel backend và MySQL (npm run dev).'
+          'Không thể kết nối tới máy chủ API. Vui lòng kiểm tra kết nối mạng hoặc trạng thái máy chủ Backend.'
         )
       } else if (Object.keys(apiFieldErrors).length > 0) {
         setError('Vui lòng kiểm tra lại thông tin bị lỗi ở các trường bên dưới.')

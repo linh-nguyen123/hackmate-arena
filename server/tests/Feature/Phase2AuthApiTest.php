@@ -14,7 +14,7 @@ class Phase2AuthApiTest extends TestCase
     public function test_sanctum_ttl_and_cors_configuration_and_preflight(): void
     {
         $this->assertSame(10080, config('sanctum.expiration'));
-        $this->assertFalse(config('cors.supports_credentials'));
+        $this->assertTrue(config('cors.supports_credentials'));
         $this->assertContains('http://localhost:5173', config('cors.allowed_origins'));
         $this->assertNotContains('*', config('cors.allowed_origins'));
 
@@ -26,7 +26,7 @@ class Phase2AuthApiTest extends TestCase
 
         $this->assertContains($preflight->getStatusCode(), [200, 204]);
         $preflight->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
-        $this->assertNull($preflight->headers->get('Access-Control-Allow-Credentials'));
+        $preflight->assertHeader('Access-Control-Allow-Credentials', 'true');
     }
 
     public function test_register_creates_user_normalizes_email_and_supports_optional_confirmation(): void

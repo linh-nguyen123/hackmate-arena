@@ -32,9 +32,14 @@ export function clearStoredToken() {
   }
 }
 
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim()
+const apiBaseUrl = rawApiUrl ? rawApiUrl.replace(/\/+$/, '') : '/api'
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: apiBaseUrl,
   timeout: 15000,
+  withCredentials: true,
+  withXSRFToken: true,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
