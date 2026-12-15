@@ -17,6 +17,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/rooms/join', [RoomController::class, 'join']);
     Route::post('/rooms/{code}/start', [RoomController::class, 'start']);
     Route::get('/rooms/{code}/state', [RoomController::class, 'state']);
+    Route::post('/rooms/{code}/messages', [RoomController::class, 'sendMessage']);
 
     Route::post('/rooms/{code}/challenges/{challenge}/submit', [GameplayController::class, 'submit']);
+    Route::post('/rooms/{code}/challenges/{challenge}/hint', [GameplayController::class, 'unlockHint']);
 });

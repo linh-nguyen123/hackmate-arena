@@ -23,10 +23,11 @@ class Phase1SchemaAndModelsTest extends TestCase
     {
         $expectedColumns = [
             'users' => ['id', 'name', 'email', 'email_verified_at', 'password', 'remember_token', 'created_at', 'updated_at'],
-            'challenges' => ['id', 'code', 'branch_code', 'order_index', 'title', 'topic', 'prompt', 'question_type', 'options', 'correct_answer', 'hint', 'prerequisite_codes', 'intel_map', 'created_at', 'updated_at'],
-            'rooms' => ['id', 'host_id', 'join_code', 'team_name', 'status', 'boss_hp', 'wrong_attempts', 'remaining_seconds', 'started_at', 'ends_at', 'finished_at', 'created_at', 'updated_at'],
+            'challenges' => ['id', 'code', 'scenario_code', 'branch_code', 'order_index', 'title', 'topic', 'prompt', 'question_type', 'options', 'workspace_config', 'correct_answer', 'hint', 'prerequisite_codes', 'intel_map', 'created_at', 'updated_at'],
+            'rooms' => ['id', 'host_id', 'join_code', 'team_name', 'scenario_code', 'status', 'boss_hp', 'wrong_attempts', 'remaining_seconds', 'started_at', 'ends_at', 'finished_at', 'created_at', 'updated_at'],
             'room_members' => ['id', 'room_id', 'user_id', 'branch_code', 'joined_at', 'created_at', 'updated_at'],
-            'room_challenge_states' => ['id', 'room_id', 'challenge_id', 'status', 'attempts', 'unlocked_at', 'solved_by_user_id', 'solved_at', 'created_at', 'updated_at'],
+            'room_challenge_states' => ['id', 'room_id', 'challenge_id', 'status', 'attempts', 'hint_unlocked_at', 'hint_unlocked_by_user_id', 'branch_locks', 'unlocked_at', 'solved_by_user_id', 'solved_at', 'created_at', 'updated_at'],
+            'room_messages' => ['id', 'room_id', 'user_id', 'sender_name', 'branch_code', 'type', 'body', 'created_at'],
         ];
 
         foreach ($expectedColumns as $table => $columns) {
@@ -453,9 +454,9 @@ class Phase1SchemaAndModelsTest extends TestCase
             'SELECT TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME
              FROM information_schema.STATISTICS
              WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME IN (?, ?, ?)
+               AND TABLE_NAME IN (?, ?, ?, ?)
              ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX',
-            ['challenges', 'rooms', 'room_challenge_states']
+            ['challenges', 'rooms', 'room_challenge_states', 'room_messages']
         );
 
         $indexesByTable = [];
@@ -475,6 +476,7 @@ class Phase1SchemaAndModelsTest extends TestCase
         $this->assertArrayNotHasKey('rooms_remaining_seconds_index', $indexesByTable['rooms'] ?? []);
 
         $this->assertContains(['status'], array_values($indexesByTable['room_challenge_states'] ?? []));
+        $this->assertContains(['room_id', 'id'], array_values($indexesByTable['room_messages'] ?? []));
     }
 
     public function test_leaderboard_query_uses_composite_index_in_mysql_explain(): void

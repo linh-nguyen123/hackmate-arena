@@ -6,6 +6,7 @@ use App\Models\Challenge;
 use App\Models\Room;
 use App\Models\RoomChallengeState;
 use App\Models\RoomMember;
+use App\Models\RoomMessage;
 use App\Models\User;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,7 @@ class Phase1ModelsTest extends TestCase
         $challenge = new Challenge;
         $this->assertSame([
             'code',
+            'scenario_code',
             'branch_code',
             'order_index',
             'title',
@@ -38,6 +40,7 @@ class Phase1ModelsTest extends TestCase
             'prompt',
             'question_type',
             'options',
+            'workspace_config',
             'correct_answer',
             'hint',
             'prerequisite_codes',
@@ -46,6 +49,7 @@ class Phase1ModelsTest extends TestCase
         $this->assertSame(['correct_answer', 'intel_map'], $challenge->getHidden());
         $this->assertTrue($challenge->usesTimestamps());
         $this->assertSame('array', $challenge->getCasts()['options']);
+        $this->assertSame('array', $challenge->getCasts()['workspace_config']);
         $this->assertSame('array', $challenge->getCasts()['prerequisite_codes']);
         $this->assertSame('array', $challenge->getCasts()['intel_map']);
         $this->assertSame('integer', $challenge->getCasts()['order_index']);
@@ -55,6 +59,7 @@ class Phase1ModelsTest extends TestCase
             'host_id',
             'join_code',
             'team_name',
+            'scenario_code',
             'status',
             'boss_hp',
             'wrong_attempts',
@@ -83,14 +88,33 @@ class Phase1ModelsTest extends TestCase
             'challenge_id',
             'status',
             'attempts',
+            'hint_unlocked_at',
+            'hint_unlocked_by_user_id',
+            'branch_locks',
             'unlocked_at',
             'solved_by_user_id',
             'solved_at',
         ], $state->getFillable());
         $this->assertTrue($state->usesTimestamps());
         $this->assertSame('integer', $state->getCasts()['attempts']);
+        $this->assertSame('datetime', $state->getCasts()['hint_unlocked_at']);
+        $this->assertSame('array', $state->getCasts()['branch_locks']);
         $this->assertSame('datetime', $state->getCasts()['unlocked_at']);
         $this->assertSame('datetime', $state->getCasts()['solved_at']);
+
+        $message = new RoomMessage;
+        $this->assertSame([
+            'room_id',
+            'user_id',
+            'sender_name',
+            'branch_code',
+            'type',
+            'body',
+        ], $message->getFillable());
+        $this->assertTrue($message->usesTimestamps());
+        $this->assertSame('created_at', $message->getCreatedAtColumn());
+        $this->assertNull($message->getUpdatedAtColumn());
+        $this->assertSame('datetime', $message->getCasts()['created_at']);
     }
 
     public function test_relationship_methods_declare_strict_eloquent_return_types(): void
@@ -103,11 +127,15 @@ class Phase1ModelsTest extends TestCase
             [Room::class, 'host', BelongsTo::class],
             [Room::class, 'members', HasMany::class],
             [Room::class, 'challengeStates', HasMany::class],
+            [Room::class, 'messages', HasMany::class],
             [RoomMember::class, 'room', BelongsTo::class],
             [RoomMember::class, 'user', BelongsTo::class],
             [RoomChallengeState::class, 'room', BelongsTo::class],
             [RoomChallengeState::class, 'challenge', BelongsTo::class],
             [RoomChallengeState::class, 'solvedBy', BelongsTo::class],
+            [RoomChallengeState::class, 'hintUnlockedBy', BelongsTo::class],
+            [RoomMessage::class, 'room', BelongsTo::class],
+            [RoomMessage::class, 'user', BelongsTo::class],
         ];
 
         foreach ($expected as [$class, $method, $returnType]) {

@@ -4,7 +4,7 @@ services:
     container_name: hackmate-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       TZ: Asia/Ho_Chi_Minh
     ports:
       - "127.0.0.1:3306:3306"
@@ -12,7 +12,7 @@ services:
       - hackmate_mysql_data:/var/lib/mysql
       - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "hackmate", "-phackmate123"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 3s
       timeout: 3s
       retries: 20

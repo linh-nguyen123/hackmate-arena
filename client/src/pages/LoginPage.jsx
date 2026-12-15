@@ -1,28 +1,74 @@
-import { AlertCircle, Lock, Mail, Terminal, Zap } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { getApiErrorMessage } from '../api/client'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { getApiErrorMessage, getSafeRedirectTarget } from '../api/client'
+import AuthLayout, { ArrowIcon } from '../components/AuthLayout'
 import { useAuth } from '../context/AuthContext'
+
+const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || 'password'
+
+const DEMO_ACCOUNTS = [
+  {
+    email: 'fe@hackmate.vn',
+    password: DEMO_PASSWORD,
+    name: 'Nguyễn Minh Khôi',
+    tag: 'ĐỘI 1 · FRONTEND',
+    variant: 'fe',
+  },
+  {
+    email: 'be@hackmate.vn',
+    password: DEMO_PASSWORD,
+    name: 'Lê Quang Huy',
+    tag: 'ĐỘI 1 · BACKEND',
+    variant: 'be',
+  },
+  {
+    email: 'anh.pham@hackmate.vn',
+    password: DEMO_PASSWORD,
+    name: 'Phạm Ngọc Ánh',
+    tag: 'ĐỘI 2 · FRONTEND',
+    variant: 'fe',
+  },
+  {
+    email: 'nam.vo@hackmate.vn',
+    password: DEMO_PASSWORD,
+    name: 'Võ Hoàng Nam',
+    tag: 'ĐỘI 2 · BACKEND',
+    variant: 'be',
+  },
+]
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [activeDemo, setActiveDemo] = useState('')
 
-  const submitCredentials = async (targetEmail, targetPassword) => {
+  const redirectTarget = getSafeRedirectTarget(location.state?.from)
+
+  const submitCredentials = async (targetEmail, targetPassword, demoKey = '') => {
+    if (submitting) return
     setError('')
     setSubmitting(true)
+    setActiveDemo(demoKey)
     try {
       await login({ email: targetEmail.trim(), password: targetPassword })
-      navigate('/', { replace: true })
+      navigate(redirectTarget, { replace: true })
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'))
+      if (!err?.response) {
+        setError(
+          'Không thể kết nối tới máy chủ API (/api → http://127.0.0.1:5000). Vui lòng khởi động Laravel backend và MySQL (npm run dev).'
+        )
+      } else {
+        setError(getApiErrorMessage(err, 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'))
+      }
     } finally {
       setSubmitting(false)
+      setActiveDemo('')
     }
   }
 
@@ -35,118 +81,157 @@ export default function LoginPage() {
     submitCredentials(email, password)
   }
 
-  const handleDemoLogin = (demoEmail) => {
-    const demoPassword = 'password'
-    setEmail(demoEmail)
-    setPassword(demoPassword)
-    submitCredentials(demoEmail, demoPassword)
+  const handleDemoLogin = (account) => {
+    setEmail(account.email)
+    setPassword(account.password)
+    submitCredentials(account.email, account.password, account.email)
   }
 
+  const emailInvalid = Boolean(error) && !email.trim()
+  const passwordInvalid = Boolean(error) && !password
+
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-10">
-      <div className="w-full rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl shadow-cyan-950/20 backdrop-blur sm:p-8">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-            <Terminal className="h-6 w-6" />
+    <AuthLayout
+      mode="login"
+      eyebrow="Xác thực phiên tác chiến"
+      title="Đăng nhập War Room"
+      lead={
+        <>
+          Truy cập bảng điều khiển và phòng thi đấu Co-op <code>4 lớp khóa</code> cùng đồng đội.
+        </>
+      }
+      visualLabel="Mô phỏng phiên đăng nhập hai nhánh Frontend và Backend trong phòng tác chiến Gatekeeper Phantom"
+      visual={
+        <div className="hm-panel auth-panel-mock">
+          <div className="auth-panel__head">
+            <span className="auth-panel__code">AUTH · SANCTUM</span>
+            <span className="auth-panel__pill">Per-Tab Token</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Đăng nhập War Room</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Truy cập phòng tác chiến Co-op <span className="font-mono text-cyan-400">Operation Firewall</span>
-          </p>
-        </div>
 
-        {error && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-            <span>{error}</span>
-          </div>
-        )}
+          <div className="auth-panel__slots">
+            <div className="auth-panel__slot">
+              <span className="auth-panel__ico">
+                <img src="/assets/icons/react.svg" alt="" />
+              </span>
+              <div className="auth-panel__info">
+                <b>Nguyễn Minh Khôi · Frontend</b>
+                <span>fe@hackmate.vn · Lớp 1 &amp; 3</span>
+              </div>
+              <span className="auth-panel__tag auth-panel__tag--accent">FE</span>
+            </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-slate-300">
-              Email
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="fe@hackmate.vn"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 py-2.5 pr-3 pl-9 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
-              />
+            <div className="auth-panel__slot">
+              <span className="auth-panel__ico">
+                <img src="/assets/icons/laravel.svg" alt="" />
+              </span>
+              <div className="auth-panel__info">
+                <b>Lê Quang Huy · Backend</b>
+                <span>be@hackmate.vn · Lớp 2 &amp; Boss</span>
+              </div>
+              <span className="auth-panel__tag">BE</span>
             </div>
           </div>
 
-          <div>
-            <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium text-slate-300">
-              Mật khẩu
-            </label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 py-2.5 pr-3 pl-9 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
-              />
+          <div className="auth-panel-dark">
+            <div className="auth-panel-dark__head">
+              <strong>Gatekeeper Phantom</strong>
+              <span>100 → 75 → 50 → 25 → 0 HP</span>
+            </div>
+            <div className="auth-panel-dark__code">
+              <span>POST /api/login</span>
+              <span>6 bộ đề ngẫu nhiên</span>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full cursor-pointer rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? 'Đang xác thực...' : 'Đăng nhập'}
-          </button>
-        </form>
-
-        <div className="mt-6 border-t border-slate-800 pt-5">
-          <div className="mb-3 flex items-center justify-between text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-300">
-              <Zap className="h-3.5 w-3.5 text-amber-400" />
-              Đăng nhập nhanh Demo (2 Tab)
-            </span>
-            <span className="font-mono text-[11px] text-slate-500">pass: password</span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => handleDemoLogin('fe@hackmate.vn')}
-              className="flex cursor-pointer flex-col items-start rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-left transition hover:border-cyan-400 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span className="text-xs font-bold tracking-wide text-cyan-300">DEMO FRONTEND</span>
-              <span className="font-mono text-[11px] text-slate-300">fe@hackmate.vn</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => handleDemoLogin('be@hackmate.vn')}
-              className="flex cursor-pointer flex-col items-start rounded-lg border border-violet-500/40 bg-violet-500/10 px-3 py-2 text-left transition hover:border-violet-400 hover:bg-violet-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span className="text-xs font-bold tracking-wide text-violet-300">DEMO BACKEND</span>
-              <span className="font-mono text-[11px] text-slate-300">be@hackmate.vn</span>
-            </button>
+          <div className="auth-panel__foot">
+            <img src="/assets/icons/ui-shield.svg" alt="" />
+            <span>Mở 2 tab trình duyệt bình thường, mỗi tab tự giữ phiên Demo FE / BE độc lập.</span>
           </div>
         </div>
+      }
+    >
+      {error && (
+        <div className="auth-alert" role="alert">
+          <span className="auth-alert__mark" aria-hidden="true">
+            !
+          </span>
+          <span>{error}</span>
+        </div>
+      )}
 
-        <p className="mt-6 text-center text-sm text-slate-400">
-          Chưa có tài khoản?{' '}
-          <Link to="/register" className="font-medium text-cyan-400 hover:text-cyan-300 hover:underline">
-            Đăng ký ngay
-          </Link>
-        </p>
+      <form onSubmit={handleSubmit} className="form auth-form" noValidate>
+        <div className="field field--full">
+          <label htmlFor="login-email">Email</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="fe@hackmate.vn"
+            aria-invalid={emailInvalid}
+          />
+        </div>
+
+        <div className="field field--full">
+          <label htmlFor="login-password">Mật khẩu</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            aria-invalid={passwordInvalid}
+          />
+        </div>
+
+        <button type="submit" disabled={submitting} className="btn btn--primary auth-submit">
+          {submitting && !activeDemo ? 'Đang xác thực...' : 'Đăng nhập'}
+          <ArrowIcon />
+        </button>
+      </form>
+
+      <div className="auth-demo">
+        <div className="auth-demo__head">
+          <span className="auth-demo__label">Đăng nhập nhanh Demo Account</span>
+          <span className="auth-demo__pass">pass: {DEMO_PASSWORD}</span>
+        </div>
+
+        <div className="auth-demo__grid">
+          {DEMO_ACCOUNTS.map((account) => {
+            const isActive = activeDemo === account.email
+            return (
+              <button
+                key={account.email}
+                type="button"
+                disabled={submitting}
+                onClick={() => handleDemoLogin(account)}
+                className={`auth-demo__btn auth-demo__btn--${account.variant}`}
+              >
+                <div className="auth-demo__top">
+                  <span className={`auth-demo__tag auth-demo__tag--${account.variant}`}>
+                    {account.tag}
+                  </span>
+                </div>
+                <span className="auth-demo__name">
+                  {isActive ? 'Đang đăng nhập...' : account.name}
+                </span>
+                <span className="auth-demo__email">{account.email}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
-    </div>
+
+      <div className="auth-switch">
+        <span>Chưa có tài khoản?</span>
+        <Link to="/register" className="link">
+          Đăng ký ngay
+        </Link>
+      </div>
+    </AuthLayout>
   )
 }

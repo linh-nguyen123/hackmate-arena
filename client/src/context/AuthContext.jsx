@@ -1,21 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   AUTH_UNAUTHORIZED_EVENT,
+  clearStoredToken,
   getMe,
+  getStoredToken,
   login as apiLogin,
   logout as apiLogout,
   register as apiRegister,
+  setStoredToken,
 } from '../api/client'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem('token'))
+  const [token, setToken] = useState(() => getStoredToken())
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')))
+  const [loading, setLoading] = useState(() => Boolean(getStoredToken()))
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('token')
+    const savedToken = getStoredToken()
     if (!savedToken) {
       return
     }
@@ -30,7 +33,7 @@ export function AuthProvider({ children }) {
       })
       .catch(() => {
         if (cancelled) return
-        localStorage.removeItem('token')
+        clearStoredToken()
         setToken(null)
         setUser(null)
       })
@@ -47,7 +50,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
-      localStorage.removeItem('token')
+      clearStoredToken()
       setToken(null)
       setUser(null)
       setLoading(false)
@@ -59,7 +62,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const data = await apiLogin(credentials)
-    localStorage.setItem('token', data.token)
+    setStoredToken(data.token)
     setToken(data.token)
     setUser(data.user)
     return data
@@ -67,7 +70,7 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (payload) => {
     const data = await apiRegister(payload)
-    localStorage.setItem('token', data.token)
+    setStoredToken(data.token)
     setToken(data.token)
     setUser(data.user)
     return data
@@ -79,7 +82,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Bỏ qua lỗi mạng khi thu hồi token; vẫn dọn phiên cục bộ
     } finally {
-      localStorage.removeItem('token')
+      clearStoredToken()
       setToken(null)
       setUser(null)
     }

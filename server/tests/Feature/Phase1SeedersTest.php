@@ -33,10 +33,10 @@ class Phase1SeedersTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(4, User::count());
-        $this->assertSame(3, Challenge::count());
+        $this->assertSame(24, Challenge::count());
         $this->assertSame(2, Room::count());
         $this->assertSame(4, RoomMember::count());
-        $this->assertSame(6, RoomChallengeState::count());
+        $this->assertSame(8, RoomChallengeState::count());
     }
 
     public function test_user_seeder_creates_four_accounts_with_valid_password(): void
@@ -58,105 +58,106 @@ class Phase1SeedersTest extends TestCase
         }
     }
 
-    public function test_challenge_seeder_enforces_coop_invariants_asymmetric_intel_and_single_answer_flags(): void
+    public function test_challenge_seeder_enforces_six_scenarios_four_sequential_layers_and_asymmetric_intel(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $challenges = Challenge::query()->orderBy('order_index')->get();
-        $this->assertCount(3, $challenges);
-        $this->assertSame(['FE-1', 'BE-1', 'BOSS-FINAL'], $challenges->pluck('code')->all());
+        $challenges = Challenge::query()->orderBy('scenario_code')->orderBy('order_index')->get();
+        $this->assertCount(24, $challenges);
 
-        $allCodes = $challenges->pluck('code')->all();
+        $byScenario = $challenges->groupBy('scenario_code');
+        $this->assertCount(6, $byScenario);
+        $this->assertEqualsCanonicalizing(array_keys(Room::SCENARIO_TITLES), $byScenario->keys()->all());
+
         $branches = ['frontend', 'backend'];
 
-        foreach ($challenges as $challenge) {
-            $this->assertContains($challenge->question_type, ['mcq', 'text_flag']);
-            $this->assertNotEmpty(trim((string) $challenge->hint), "{$challenge->code} missing hint");
+        foreach ($byScenario as $scenarioCode => $scenarioChallenges) {
+            $this->assertCount(4, $scenarioChallenges, "Scenario {$scenarioCode} must have 4 layers");
+            $this->assertSame([1, 2, 3, 4], $scenarioChallenges->pluck('order_index')->all());
+            $this->assertSame(['frontend', 'backend', 'frontend', 'boss'], $scenarioChallenges->pluck('branch_code')->all());
+            $this->assertSame(
+                ['mcq', 'cipher_decode', 'multi_field', 'dual_key_boss'],
+                $scenarioChallenges->pluck('question_type')->all()
+            );
 
-            if ($challenge->question_type === 'mcq') {
-                $this->assertIsArray($challenge->options);
-                $this->assertCount(4, $challenge->options);
-                $keys = [];
-                foreach ($challenge->options as $opt) {
-                    $this->assertIsArray($opt);
-                    $this->assertArrayHasKey('key', $opt);
-                    $this->assertArrayHasKey('label', $opt);
-                    $keys[] = $opt['key'];
+            $codes = $scenarioChallenges->pluck('code')->all();
+
+            // Strict sequential prerequisites: [] -> [L1] -> [L2] -> [L3]
+            $this->assertSame([], $scenarioChallenges[0]->prerequisite_codes);
+            $this->assertSame([$codes[0]], $scenarioChallenges[1]->prerequisite_codes);
+            $this->assertSame([$codes[1]], $scenarioChallenges[2]->prerequisite_codes);
+            $this->assertSame([$codes[2]], $scenarioChallenges[3]->prerequisite_codes);
+
+            foreach ($scenarioChallenges as $challenge) {
+                $this->assertContains($challenge->question_type, ['mcq', 'cipher_decode', 'multi_field', 'dual_key_boss']);
+                $this->assertNotEmpty(trim((string) $challenge->hint), "{$challenge->code} missing hint");
+                $this->assertIsArray($challenge->workspace_config);
+                $this->assertNotEmpty($challenge->workspace_config);
+
+                if ($challenge->question_type === 'mcq') {
+                    $this->assertIsArray($challenge->options);
+                    $this->assertCount(4, $challenge->options);
+                    $keys = array_column($challenge->options, 'key');
+                    $this->assertContains($challenge->correct_answer, $keys);
+                } else {
+                    $this->assertNull($challenge->options);
+                    $this->assertNotSame('', trim($challenge->correct_answer));
                 }
-                $this->assertContains($challenge->correct_answer, $keys);
-            } else {
-                $this->assertNull($challenge->options, "{$challenge->code} text_flag options must be null");
-                $this->assertNotSame('', trim($challenge->correct_answer));
-                $this->assertStringNotContainsString(
-                    '|||',
-                    $challenge->correct_answer,
-                    "{$challenge->code} must have a single clear answer without |||"
-                );
-            }
 
-            // Serialization must never expose answers or intel_map
-            $serialized = $challenge->toArray();
-            $this->assertArrayNotHasKey('correct_answer', $serialized);
-            $this->assertArrayNotHasKey('intel_map', $serialized);
+                // Serialization must never expose answers or intel_map
+                $serialized = $challenge->toArray();
+                $this->assertArrayNotHasKey('correct_answer', $serialized);
+                $this->assertArrayNotHasKey('intel_map', $serialized);
 
-            foreach ($challenge->prerequisite_codes ?? [] as $prereq) {
-                $this->assertContains($prereq, $allCodes);
-                $this->assertNotSame($challenge->code, $prereq);
-            }
+                $intelMap = $challenge->intel_map;
+                $this->assertIsArray($intelMap);
+                $this->assertNotEmpty($intelMap);
 
-            $intelMap = $challenge->intel_map;
-            $this->assertIsArray($intelMap);
-            $this->assertNotEmpty($intelMap);
+                foreach ($intelMap as $holderBranch => $clue) {
+                    $this->assertContains($holderBranch, $branches);
+                    $this->assertIsArray($clue);
+                    $this->assertNotEmpty($clue['kind'] ?? null);
+                    $this->assertNotEmpty($clue['title'] ?? null);
+                }
 
-            foreach ($intelMap as $holderBranch => $clue) {
-                $this->assertContains($holderBranch, $branches);
-                $this->assertNotEmpty(trim((string) $clue));
-            }
+                $rawIntelJson = json_encode($intelMap, JSON_UNESCAPED_UNICODE);
+                $this->assertIsString($rawIntelJson);
 
-            if ($challenge->branch_code === 'boss') {
-                $this->assertSame(['FE-1', 'BE-1'], $challenge->prerequisite_codes);
-                $this->assertSame('KILL-CYBER404-LOCK84', $challenge->correct_answer);
-                $this->assertStringContainsString('CYBER404', $intelMap['frontend'] ?? '');
-                $this->assertStringContainsString('LOCK84', $intelMap['backend'] ?? '');
-            } else {
-                $this->assertContains($challenge->branch_code, $branches);
-                $this->assertArrayNotHasKey(
-                    $challenge->branch_code,
-                    $intelMap,
-                    "{$challenge->code} must NOT store intel on its own branch"
-                );
-                $this->assertTrue(
-                    collect($intelMap)->contains(fn (string $clue) => str_contains($clue, "[MANH MỐI CHO {$challenge->code}]")),
-                    "{$challenge->code} intel_map must hold a clue specifically for {$challenge->code} on a teammate branch"
-                );
+                if ($challenge->branch_code === 'boss') {
+                    $this->assertArrayHasKey('frontend', $intelMap);
+                    $this->assertArrayHasKey('backend', $intelMap);
+
+                    $shards = json_decode($challenge->correct_answer, true);
+                    $this->assertIsArray($shards);
+                    $this->assertNotEmpty($shards['frontend'] ?? null);
+                    $this->assertNotEmpty($shards['backend'] ?? null);
+
+                    // Neither shard answer nor ciphertext may leak inside intel_map
+                    $this->assertStringNotContainsString($shards['frontend'], $rawIntelJson);
+                    $this->assertStringNotContainsString($shards['backend'], $rawIntelJson);
+
+                    // Frontend holds Backend's rule, Backend holds Frontend's rule
+                    $this->assertSame('boss_rule', $intelMap['frontend']['kind']);
+                    $this->assertSame('backend', $intelMap['frontend']['target_branch']);
+                    $this->assertSame('boss_rule', $intelMap['backend']['kind']);
+                    $this->assertSame('frontend', $intelMap['backend']['target_branch']);
+                } else {
+                    $expectedHolder = $challenge->branch_code === 'frontend' ? 'backend' : 'frontend';
+                    $this->assertSame([$expectedHolder], array_keys($intelMap), "{$challenge->code} must store intel ONLY on {$expectedHolder}");
+
+                    if ($challenge->question_type === 'cipher_decode') {
+                        $this->assertSame('cipher_rule', $intelMap[$expectedHolder]['kind']);
+                        $this->assertStringNotContainsString($challenge->correct_answer, $rawIntelJson);
+                    } elseif ($challenge->question_type === 'mcq') {
+                        $this->assertSame('log_inspector', $intelMap[$expectedHolder]['kind']);
+                        $this->assertGreaterThanOrEqual(7, count($intelMap[$expectedHolder]['lines'] ?? []));
+                    } elseif ($challenge->question_type === 'multi_field') {
+                        $this->assertSame('matrix_table', $intelMap[$expectedHolder]['kind']);
+                        $this->assertGreaterThanOrEqual(6, count($intelMap[$expectedHolder]['rows'] ?? []));
+                    }
+                }
             }
         }
-
-        $fe1 = $challenges->firstWhere('code', 'FE-1');
-        $this->assertStringContainsString('config/cors.php', $fe1->intel_map['backend'] ?? '');
-
-        $be1 = $challenges->firstWhere('code', 'BE-1');
-        $this->assertSame('Authorization', $be1->correct_answer);
-        $this->assertStringContainsString('client/src/api/client.js', $be1->intel_map['frontend'] ?? '');
-
-        // Graph reachability: iterative unlock from empty prerequisites unlocks every challenge
-        $solved = [];
-        do {
-            $progress = false;
-            foreach ($challenges as $challenge) {
-                if (isset($solved[$challenge->code])) {
-                    continue;
-                }
-                $prereqs = $challenge->prerequisite_codes ?? [];
-                $allPrereqsSolved = collect($prereqs)->every(fn (string $code) => isset($solved[$code]));
-                if ($allPrereqsSolved) {
-                    $solved[$challenge->code] = true;
-                    $progress = true;
-                }
-            }
-        } while ($progress);
-
-        $this->assertCount(3, $solved);
     }
 
     public function test_room_seeder_creates_consistent_victory_rooms_for_leaderboard(): void
@@ -169,6 +170,7 @@ class Phase1SeedersTest extends TestCase
 
         $this->assertCount(2, $rooms);
         $this->assertSame(['HM-V001', 'HM-V002'], $rooms->pluck('join_code')->all());
+        $this->assertSame(['OP-FIREWALL', 'OP-TOKENSTORM'], $rooms->pluck('scenario_code')->all());
 
         foreach ($rooms as $room) {
             $this->assertSame('victory', $room->status);
@@ -192,9 +194,10 @@ class Phase1SeedersTest extends TestCase
             $memberIds = $room->members->pluck('user_id')->all();
             $memberIdByBranch = $room->members->pluck('user_id', 'branch_code')->all();
 
-            $this->assertCount(3, $room->challengeStates);
+            $this->assertCount(4, $room->challengeStates);
             foreach ($room->challengeStates as $state) {
                 $this->assertSame('solved', $state->status);
+                $this->assertSame($room->scenario_code, $state->challenge->scenario_code);
                 $this->assertNotNull($state->unlocked_at);
                 $this->assertNotNull($state->solved_at);
                 $this->assertTrue($state->unlocked_at->gte($room->started_at));
@@ -203,11 +206,11 @@ class Phase1SeedersTest extends TestCase
                 $this->assertNotNull($state->solved_by_user_id);
                 $this->assertContains($state->solved_by_user_id, $memberIds);
 
-                if ($state->challenge->code === 'FE-1') {
-                    $this->assertSame($memberIdByBranch['frontend'], $state->solved_by_user_id);
-                }
-                if ($state->challenge->code === 'BE-1') {
-                    $this->assertSame($memberIdByBranch['backend'], $state->solved_by_user_id);
+                if (in_array($state->challenge->branch_code, ['frontend', 'backend'], true)) {
+                    $this->assertSame(
+                        $memberIdByBranch[$state->challenge->branch_code],
+                        $state->solved_by_user_id
+                    );
                 }
             }
         }
@@ -231,6 +234,7 @@ class Phase1SeedersTest extends TestCase
 
         $keptChallenge = Challenge::create([
             'code' => 'OLD-KEEP',
+            'scenario_code' => 'OP-LEGACY',
             'branch_code' => 'frontend',
             'order_index' => 99,
             'title' => 'Old Referenced Challenge',
@@ -252,6 +256,7 @@ class Phase1SeedersTest extends TestCase
 
         $unusedChallenge = Challenge::create([
             'code' => 'OLD-UNUSED',
+            'scenario_code' => 'OP-LEGACY',
             'branch_code' => 'backend',
             'order_index' => 100,
             'title' => 'Old Unused Challenge',

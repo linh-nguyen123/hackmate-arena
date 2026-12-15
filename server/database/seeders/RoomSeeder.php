@@ -16,14 +16,17 @@ class RoomSeeder extends Seeder
     public const WRONG_PENALTY_SECONDS = 30;
 
     /**
-     * Seed 2 phòng mẫu đã chiến thắng (status = 'victory') để Bảng xếp hạng có dữ liệu ngay.
+     * Seed 2 phòng mẫu đã chiến thắng (status = 'victory') với 2 kịch bản 4 lớp khóa khác nhau.
      */
     public function run(): void
     {
         $usersByEmail = User::query()->get()->keyBy('email');
-        $challenges = Challenge::query()->orderBy('order_index')->get();
+        $challengesByScenario = Challenge::query()
+            ->orderBy('order_index')
+            ->get()
+            ->groupBy('scenario_code');
 
-        if ($challenges->isEmpty()) {
+        if ($challengesByScenario->isEmpty()) {
             return;
         }
 
@@ -32,6 +35,7 @@ class RoomSeeder extends Seeder
                 'join_code' => 'HM-V001',
                 'host_email' => 'fe@hackmate.vn',
                 'team_name' => 'Cyber Ducks',
+                'scenario_code' => 'OP-FIREWALL',
                 'wrong_attempts' => 1,
                 'remaining_seconds' => 245,
                 'hours_ago' => 6,
@@ -44,6 +48,7 @@ class RoomSeeder extends Seeder
                 'join_code' => 'HM-V002',
                 'host_email' => 'anh.pham@hackmate.vn',
                 'team_name' => 'NullPointer Squad',
+                'scenario_code' => 'OP-TOKENSTORM',
                 'wrong_attempts' => 0,
                 'remaining_seconds' => 310,
                 'hours_ago' => 4,
@@ -56,8 +61,9 @@ class RoomSeeder extends Seeder
 
         foreach ($rooms as $entry) {
             $host = $usersByEmail->get($entry['host_email']);
+            $scenarioChallenges = $challengesByScenario->get($entry['scenario_code']);
 
-            if (! $host) {
+            if (! $host || ! $scenarioChallenges || $scenarioChallenges->isEmpty()) {
                 continue;
             }
 
@@ -71,6 +77,7 @@ class RoomSeeder extends Seeder
                 [
                     'host_id' => $host->id,
                     'team_name' => $entry['team_name'],
+                    'scenario_code' => $entry['scenario_code'],
                     'status' => 'victory',
                     'boss_hp' => 0,
                     'wrong_attempts' => $entry['wrong_attempts'],
@@ -102,14 +109,43 @@ class RoomSeeder extends Seeder
                 $memberByBranch[$memberData['branch_code']] = $user;
             }
 
-            foreach ($challenges as $challenge) {
+            // Dọn các state cũ không thuộc kịch bản hiện tại nếu re-seed
+            RoomChallengeState::query()
+                ->where('room_id', $room->id)
+                ->whereNotIn('challenge_id', $scenarioChallenges->pluck('id')->all())
+                ->delete();
+
+            $prevSolvedAt = $startedAt->copy();
+            $totalChallenges = $scenarioChallenges->count();
+
+            foreach ($scenarioChallenges->values() as $idx => $challenge) {
                 $solver = $memberByBranch[$challenge->branch_code] ?? $host;
-                $unlockedAt = $challenge->code === 'BOSS-FINAL'
-                    ? $startedAt->copy()->addSeconds(140)
-                    : $startedAt->copy();
-                $solvedAt = $challenge->code === 'BOSS-FINAL'
+                $unlockedAt = $idx === 0 ? $startedAt->copy() : $prevSolvedAt->copy();
+                $solvedAt = ($idx === $totalChallenges - 1)
                     ? $finishedAt->copy()
-                    : $unlockedAt->copy()->addSeconds($challenge->order_index * 60);
+                    : $unlockedAt->copy()->addSeconds(45);
+
+                if ($solvedAt->gt($finishedAt)) {
+                    $solvedAt = $finishedAt->copy();
+                }
+
+                $branchLocks = null;
+                if ($challenge->branch_code === 'boss') {
+                    $feMember = $memberByBranch['frontend'] ?? $host;
+                    $beMember = $memberByBranch['backend'] ?? $host;
+                    $branchLocks = [
+                        'frontend' => [
+                            'user_id' => $feMember->id,
+                            'user_name' => $feMember->name,
+                            'locked_at' => $solvedAt->copy()->subSeconds(10)->toIso8601String(),
+                        ],
+                        'backend' => [
+                            'user_id' => $beMember->id,
+                            'user_name' => $beMember->name,
+                            'locked_at' => $solvedAt->toIso8601String(),
+                        ],
+                    ];
+                }
 
                 RoomChallengeState::updateOrCreate(
                     [
@@ -118,12 +154,15 @@ class RoomSeeder extends Seeder
                     ],
                     [
                         'status' => 'solved',
-                        'attempts' => ($entry['wrong_attempts'] > 0 && $challenge->code === 'FE-1') ? 2 : 1,
+                        'attempts' => ($entry['wrong_attempts'] > 0 && $idx === 0) ? 2 : 1,
+                        'branch_locks' => $branchLocks,
                         'unlocked_at' => $unlockedAt,
                         'solved_by_user_id' => $solver->id,
                         'solved_at' => $solvedAt,
                     ]
                 );
+
+                $prevSolvedAt = $solvedAt;
             }
         }
     }

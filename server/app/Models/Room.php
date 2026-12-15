@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'host_id',
     'join_code',
     'team_name',
+    'scenario_code',
     'status',
     'boss_hp',
     'wrong_attempts',
@@ -27,7 +28,27 @@ class Room extends Model
 
     public const WRONG_PENALTY_SECONDS = 30;
 
+    public const HINT_PENALTY_SECONDS = 15;
+
     public const BOSS_MAX_HP = 100;
+
+    public const TOTAL_LOCK_LAYERS = 4;
+
+    public const LAYER_DAMAGE_HP = 25;
+
+    /**
+     * Tên hiển thị tiếng Việt cho từng bộ đề kịch bản bất đối xứng 4 lớp khóa.
+     *
+     * @var array<string, string>
+     */
+    public const SCENARIO_TITLES = [
+        'OP-FIREWALL' => 'Operation Firewall — Sự cố CORS & Proxy',
+        'OP-TOKENSTORM' => 'Operation Token Storm — Vòng lặp Sanctum & HMAC',
+        'OP-DEADLOCK' => 'Operation Deadlock — Xung đột InnoDB Transaction',
+        'OP-CACHEPOISON' => 'Operation Cache Poison — Đầu độc CDN & Redis',
+        'OP-GATEWAY' => 'Operation Gateway — Bão Rate Limit & Webhook',
+        'OP-SHADOWDNS' => 'Operation Shadow DNS — Chặn CSP & Bản ghi DNS',
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -68,5 +89,13 @@ class Room extends Model
     public function challengeStates(): HasMany
     {
         return $this->hasMany(RoomChallengeState::class);
+    }
+
+    /**
+     * Team chat, quick pings, and system feed messages in this room.
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(RoomMessage::class);
     }
 }

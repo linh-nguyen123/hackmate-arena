@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'code',
+    'scenario_code',
     'branch_code',
     'order_index',
     'title',
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'prompt',
     'question_type',
     'options',
+    'workspace_config',
     'correct_answer',
     'hint',
     'prerequisite_codes',
@@ -33,6 +35,7 @@ class Challenge extends Model
     {
         return [
             'options' => 'array',
+            'workspace_config' => 'array',
             'prerequisite_codes' => 'array',
             'intel_map' => 'array',
             'order_index' => 'integer',

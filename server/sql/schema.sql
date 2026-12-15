@@ -57,6 +57,7 @@ DROP TABLE IF EXISTS `challenges`;
 CREATE TABLE `challenges` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `code` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scenario_code` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OP-FIREWALL',
   `branch_code` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `order_index` tinyint unsigned NOT NULL,
   `title` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -73,8 +74,9 @@ CREATE TABLE `challenges` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `challenges_code_unique` (`code`),
   KEY `challenges_branch_code_index` (`branch_code`),
-  KEY `challenges_order_index_index` (`order_index`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  KEY `challenges_order_index_index` (`order_index`),
+  KEY `challenges_scenario_code_index` (`scenario_code`)
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -152,7 +154,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -221,7 +223,7 @@ CREATE TABLE `room_challenge_states` (
   CONSTRAINT `room_challenge_states_challenge_id_foreign` FOREIGN KEY (`challenge_id`) REFERENCES `challenges` (`id`) ON DELETE CASCADE,
   CONSTRAINT `room_challenge_states_room_id_foreign` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE,
   CONSTRAINT `room_challenge_states_solved_by_user_id_foreign` FOREIGN KEY (`solved_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -260,6 +262,7 @@ CREATE TABLE `rooms` (
   `host_id` bigint unsigned DEFAULT NULL,
   `join_code` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
   `team_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scenario_code` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'waiting',
   `boss_hp` int unsigned NOT NULL DEFAULT '100',
   `wrong_attempts` int unsigned NOT NULL DEFAULT '0',
@@ -273,6 +276,7 @@ CREATE TABLE `rooms` (
   UNIQUE KEY `rooms_join_code_unique` (`join_code`),
   KEY `rooms_host_id_foreign` (`host_id`),
   KEY `rooms_status_remaining_seconds_wrong_attempts_index` (`status`,`remaining_seconds`,`wrong_attempts`),
+  KEY `rooms_scenario_code_index` (`scenario_code`),
   CONSTRAINT `rooms_host_id_foreign` FOREIGN KEY (`host_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -327,4 +331,4 @@ CREATE TABLE `users` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-14 14:11:30
+-- Dump completed on 2026-12-14 22:24:28

@@ -62,12 +62,11 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['email', 'password']);
 
         // Rooms, Join & Submit auth checks (before actingAs)
-        $fe1 = Challenge::where('code', 'FE-1')->firstOrFail();
-        $boss = Challenge::where('code', 'BOSS-FINAL')->firstOrFail();
+        $anyL1 = Challenge::where('order_index', 1)->firstOrFail();
 
         $this->postJson('/api/rooms', ['team_name' => 'Team'])->assertUnauthorized();
         $this->postJson('/api/rooms/join', ['join_code' => 'HM-1234'])->assertUnauthorized();
-        $this->postJson("/api/rooms/HM-NONE/challenges/{$fe1->id}/submit", ['answer' => 'A'])
+        $this->postJson("/api/rooms/HM-NONE/challenges/{$anyL1->id}/submit", ['answer' => 'A'])
             ->assertUnauthorized();
 
         $fe = $this->makeUser('fe@hackmate.vn', 'FE');
@@ -93,28 +92,29 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
         $waitingRoom = $this->actingAs($fe)->postJson('/api/rooms', ['team_name' => 'Waiting Squad'])
             ->assertCreated()->json('room.join_code');
 
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$fe1->id}/submit", ['answer' => ''])
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$anyL1->id}/submit", ['answer' => ''])
             ->assertUnprocessable()->assertJsonValidationErrors(['answer']);
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$fe1->id}/submit", ['answer' => '   '])
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$anyL1->id}/submit", ['answer' => '   '])
             ->assertUnprocessable()->assertJsonValidationErrors(['answer']);
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$fe1->id}/submit", ['answer' => str_repeat('z', 501)])
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$anyL1->id}/submit", ['answer' => str_repeat('z', 501)])
             ->assertUnprocessable()->assertJsonValidationErrors(['answer']);
 
-        $this->actingAs($fe)->postJson("/api/rooms/HM-NOPE/challenges/{$fe1->id}/submit", ['answer' => 'A'])
+        $this->actingAs($fe)->postJson("/api/rooms/HM-NOPE/challenges/{$anyL1->id}/submit", ['answer' => 'A'])
             ->assertNotFound();
         $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/999999/submit", ['answer' => 'A'])
             ->assertNotFound();
 
         // Waiting room submit blocked (422)
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$fe1->id}/submit", ['answer' => 'A'])
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$anyL1->id}/submit", ['answer' => 'A'])
             ->assertUnprocessable();
 
         // Challenge not seeded in room -> 404
         $this->actingAs($be)->postJson('/api/rooms/join', ['join_code' => $waitingRoom])->assertOk();
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/start")->assertOk();
+        $startData = $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/start")->assertOk()->json();
 
         $extraChallenge = Challenge::create([
             'code' => 'EXTRA-1',
+            'scenario_code' => 'OP-EXTRA',
             'branch_code' => 'frontend',
             'order_index' => 9,
             'title' => 'Extra',
@@ -127,14 +127,25 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
         $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$extraChallenge->id}/submit", ['answer' => 'EXTRA'])
             ->assertNotFound();
 
-        // Victory room submit blocked (422)
-        $be1 = Challenge::where('code', 'BE-1')->firstOrFail();
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$fe1->id}/submit", ['answer' => 'A'])->assertOk();
-        $this->actingAs($be)->postJson("/api/rooms/{$waitingRoom}/challenges/{$be1->id}/submit", ['answer' => 'Authorization'])->assertOk();
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$boss->id}/submit", ['answer' => 'KILL-CYBER404-LOCK84'])
+        // Solve all 4 layers -> Victory room submit blocked (422)
+        $layers = Challenge::query()
+            ->where('scenario_code', $startData['room']['scenario_code'])
+            ->orderBy('order_index')
+            ->get()
+            ->values();
+        [$l1, $l2, $l3, $l4] = [$layers[0], $layers[1], $layers[2], $layers[3]];
+
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$l1->id}/submit", ['answer' => $l1->correct_answer])->assertOk();
+        $this->actingAs($be)->postJson("/api/rooms/{$waitingRoom}/challenges/{$l2->id}/submit", ['answer' => $l2->correct_answer])->assertOk();
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$l3->id}/submit", ['answer' => $l3->correct_answer])->assertOk();
+
+        $l4Shards = json_decode($l4->correct_answer, true);
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$l4->id}/submit", ['answer' => $l4Shards['frontend']])
+            ->assertOk()->assertJsonPath('room.status', 'playing');
+        $this->actingAs($be)->postJson("/api/rooms/{$waitingRoom}/challenges/{$l4->id}/submit", ['answer' => $l4Shards['backend']])
             ->assertOk()->assertJsonPath('room.status', 'victory');
 
-        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$boss->id}/submit", ['answer' => 'KILL-CYBER404-LOCK84'])
+        $this->actingAs($fe)->postJson("/api/rooms/{$waitingRoom}/challenges/{$l4->id}/submit", ['answer' => $l4Shards['frontend']])
             ->assertUnprocessable();
     }
 
@@ -199,17 +210,14 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
         $fe = $this->makeUser('fe@hackmate.vn', 'Frontend Host');
         $be = $this->makeUser('be@hackmate.vn', 'Backend Mate');
 
-        $fe1 = Challenge::where('code', 'FE-1')->firstOrFail();
-        $be1 = Challenge::where('code', 'BE-1')->firstOrFail();
-        $boss = Challenge::where('code', 'BOSS-FINAL')->firstOrFail();
-
         // Boundary 1: 31s remaining -> wrong answer (-30s) -> 1s left and still playing
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:00:00'));
-        $code1 = $this->createAndStartRoom($fe, $be, 'Boundary 31s');
+        [$code1, $start1] = $this->createAndStartRoom($fe, $be, 'Boundary 31s');
+        $l1_1 = Challenge::findOrFail($start1['challenges'][0]['id']);
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:09:29')); // 31s left before 15:10:00
         $this->actingAs($fe)
-            ->postJson("/api/rooms/{$code1}/challenges/{$fe1->id}/submit", ['answer' => 'B'])
+            ->postJson("/api/rooms/{$code1}/challenges/{$l1_1->id}/submit", ['answer' => 'WRONG'])
             ->assertOk()
             ->assertJsonPath('correct', false)
             ->assertJsonPath('room.status', 'playing')
@@ -217,11 +225,13 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
 
         // Boundary 2: exactly 30s remaining -> wrong answer (-30s) -> 0s, failed, held_intel cleared
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:20:00'));
-        $code2 = $this->createAndStartRoom($fe, $be, 'Boundary 30s');
+        [$code2, $start2] = $this->createAndStartRoom($fe, $be, 'Boundary 30s');
+        $l1_2 = Challenge::findOrFail($start2['challenges'][0]['id']);
+        $l2_2 = Challenge::findOrFail($start2['challenges'][1]['id']);
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:29:30')); // 30s left before 15:30:00
         $this->actingAs($fe)
-            ->postJson("/api/rooms/{$code2}/challenges/{$fe1->id}/submit", ['answer' => 'B'])
+            ->postJson("/api/rooms/{$code2}/challenges/{$l1_2->id}/submit", ['answer' => 'WRONG'])
             ->assertOk()
             ->assertJsonPath('correct', false)
             ->assertJsonPath('room.status', 'failed')
@@ -230,12 +240,12 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
 
         // Failed room cannot accept further submits
         $this->actingAs($be)
-            ->postJson("/api/rooms/{$code2}/challenges/{$be1->id}/submit", ['answer' => 'Authorization'])
+            ->postJson("/api/rooms/{$code2}/challenges/{$l2_2->id}/submit", ['answer' => $l2_2->correct_answer])
             ->assertUnprocessable();
 
         // Boundary 3: timeout via GET /state also clears held_intel
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:40:00'));
-        $code3 = $this->createAndStartRoom($fe, $be, 'Timeout Intel');
+        [$code3] = $this->createAndStartRoom($fe, $be, 'Timeout Intel');
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:50:00'));
         $this->actingAs($be)
@@ -245,30 +255,52 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
             ->assertJsonPath('room.remaining_seconds', 0)
             ->assertJsonCount(0, 'held_intel');
 
-        // Frontend Host kills BOSS-FINAL after 1 wrong attempt on FE-1 -> attempts=2, wrong_attempts=1
+        // Frontend Host kills L4 Boss after 1 wrong attempt on L1 -> attempts=2, wrong_attempts=1
         Carbon::setTestNow(Carbon::parse('2026-12-14 16:00:00'));
-        $code4 = $this->createAndStartRoom($fe, $be, 'FE Boss Killer');
+        [$code4, $start4] = $this->createAndStartRoom($fe, $be, 'FE Boss Killer');
+        $layers4 = Challenge::query()
+            ->where('scenario_code', $start4['room']['scenario_code'])
+            ->orderBy('order_index')
+            ->get()
+            ->values();
+        [$l1, $l2, $l3, $l4] = [$layers4[0], $layers4[1], $layers4[2], $layers4[3]];
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 16:01:00'));
         $this->actingAs($fe)
-            ->postJson("/api/rooms/{$code4}/challenges/{$fe1->id}/submit", ['answer' => 'D'])
+            ->postJson("/api/rooms/{$code4}/challenges/{$l1->id}/submit", ['answer' => 'WRONG'])
             ->assertOk()
             ->assertJsonPath('room.wrong_attempts', 1);
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 16:01:30'));
         $this->actingAs($fe)
-            ->postJson("/api/rooms/{$code4}/challenges/{$fe1->id}/submit", ['answer' => 'A'])
+            ->postJson("/api/rooms/{$code4}/challenges/{$l1->id}/submit", ['answer' => $l1->correct_answer])
             ->assertOk()
             ->assertJsonPath('challenges.0.attempts', 2)
-            ->assertJsonPath('challenges.0.status', 'solved');
+            ->assertJsonPath('challenges.0.status', 'solved')
+            ->assertJsonPath('room.boss_hp', 75);
 
         $this->actingAs($be)
-            ->postJson("/api/rooms/{$code4}/challenges/{$be1->id}/submit", ['answer' => 'Authorization'])
-            ->assertOk();
+            ->postJson("/api/rooms/{$code4}/challenges/{$l2->id}/submit", ['answer' => $l2->correct_answer])
+            ->assertOk()
+            ->assertJsonPath('room.boss_hp', 50);
+
+        $this->actingAs($fe)
+            ->postJson("/api/rooms/{$code4}/challenges/{$l3->id}/submit", ['answer' => $l3->correct_answer])
+            ->assertOk()
+            ->assertJsonPath('room.boss_hp', 25);
+
+        $l4Shards = json_decode($l4->correct_answer, true);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-14 16:01:50'));
+        $this->actingAs($be)
+            ->postJson("/api/rooms/{$code4}/challenges/{$l4->id}/submit", ['answer' => $l4Shards['backend']])
+            ->assertOk()
+            ->assertJsonPath('room.status', 'playing')
+            ->assertJsonPath('room.boss_hp', 25);
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 16:02:00')); // 600 - 30 (penalty) - 120 (elapsed) = 450
         $this->actingAs($fe)
-            ->postJson("/api/rooms/{$code4}/challenges/{$boss->id}/submit", ['answer' => 'KILL-CYBER404-LOCK84'])
+            ->postJson("/api/rooms/{$code4}/challenges/{$l4->id}/submit", ['answer' => $l4Shards['frontend']])
             ->assertOk()
             ->assertJsonPath('room.status', 'victory')
             ->assertJsonPath('room.boss_hp', 0)
@@ -284,6 +316,7 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
                 'host_id' => $i === 1 ? $tempHost->id : $fe->id,
                 'join_code' => sprintf('HM-LB%02d', $i),
                 'team_name' => "Team {$i}",
+                'scenario_code' => 'OP-FIREWALL',
                 'status' => 'victory',
                 'boss_hp' => 0,
                 'wrong_attempts' => 0,
@@ -320,7 +353,6 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
 
         $fe = $this->makeUser('fe-sql@hackmate.vn', 'FE SQL');
         $be = $this->makeUser('be-sql@hackmate.vn', 'BE SQL');
-        $fe1 = Challenge::where('code', 'FE-1')->firstOrFail();
 
         $joinCode = $this->actingAs($fe)->postJson('/api/rooms', [
             'team_name' => 'SQL Lock Team',
@@ -335,19 +367,26 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
 
         // 2. start uses FOR UPDATE
         DB::flushQueryLog();
-        $this->actingAs($fe)->postJson("/api/rooms/{$joinCode}/start")->assertOk();
+        $startData = $this->actingAs($fe)->postJson("/api/rooms/{$joinCode}/start")->assertOk()->json();
         $startSql = collect(DB::getQueryLog())->pluck('query')->implode("\n");
         $this->assertMatchesRegularExpression('/for update/i', $startSql);
 
-        // 3. state uses constant queries (no N+1)
+        $l1 = Challenge::findOrFail($startData['challenges'][0]['id']);
+
+        // 3. state uses constant queries even with 15 messages (no N+1)
+        for ($m = 1; $m <= 15; $m++) {
+            $this->actingAs($m % 2 === 0 ? $be : $fe)
+                ->postJson("/api/rooms/{$joinCode}/messages", ['type' => 'chat', 'body' => "Msg {$m}"])
+                ->assertCreated();
+        }
         DB::flushQueryLog();
-        $this->actingAs($fe)->getJson("/api/rooms/{$joinCode}/state")->assertOk();
+        $this->actingAs($fe)->getJson("/api/rooms/{$joinCode}/state")->assertOk()->assertJsonCount(15, 'messages');
         $stateQueries = DB::getQueryLog();
-        $this->assertLessThanOrEqual(7, count($stateQueries));
+        $this->assertLessThanOrEqual(9, count($stateQueries));
 
         // 4. submit uses FOR UPDATE
         DB::flushQueryLog();
-        $this->actingAs($fe)->postJson("/api/rooms/{$joinCode}/challenges/{$fe1->id}/submit", ['answer' => 'A'])
+        $this->actingAs($fe)->postJson("/api/rooms/{$joinCode}/challenges/{$l1->id}/submit", ['answer' => $l1->correct_answer])
             ->assertOk();
         $submitSql = collect(DB::getQueryLog())->pluck('query')->implode("\n");
         $this->assertMatchesRegularExpression('/for update/i', $submitSql);
@@ -367,6 +406,7 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
                 'host_id' => $fe->id,
                 'join_code' => sprintf('HM-N1%02d', $i),
                 'team_name' => "N1 Team {$i}",
+                'scenario_code' => 'OP-FIREWALL',
                 'status' => 'victory',
                 'boss_hp' => 0,
                 'wrong_attempts' => 0,
@@ -395,6 +435,49 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
         $this->assertLessThanOrEqual(3, count($leaderboardQueries));
     }
 
+    public function test_vietnamese_validation_messages_and_expired_room_blocks_messages(): void
+    {
+        $this->seed(ChallengeSeeder::class);
+
+        $fe = $this->makeUser('vi-fe@hackmate.vn', 'VI FE');
+        $be = $this->makeUser('vi-be@hackmate.vn', 'VI BE');
+
+        // Duplicate email returns Vietnamese 422 message
+        $this->postJson('/api/register', [
+            'name' => 'Duplicate User',
+            'email' => 'vi-fe@hackmate.vn',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'Email này đã được đăng ký. Vui lòng chọn email khác hoặc đăng nhập.');
+
+        // Create / join / message validation return Vietnamese 422 messages
+        $this->actingAs($fe)->postJson('/api/rooms', ['team_name' => 'A'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.team_name.0', 'Tên đội cần có ít nhất 2 ký tự.');
+
+        $this->actingAs($fe)->postJson('/api/rooms/join', ['join_code' => ''])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.join_code.0', 'Vui lòng nhập mã mời phòng.');
+
+        Carbon::setTestNow(Carbon::parse('2026-12-15 10:00:00'));
+        [$joinCode] = $this->createAndStartRoom($fe, $be, 'VI Message Squad');
+
+        $this->actingAs($fe)->postJson("/api/rooms/{$joinCode}/messages", [
+            'type' => 'chat',
+            'body' => '   ',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.body.0', 'Vui lòng nhập nội dung tin nhắn.');
+
+        // Expired playing room rejects new messages with 422
+        Carbon::setTestNow(Carbon::parse('2026-12-15 10:10:01'));
+        $this->actingAs($fe)->postJson("/api/rooms/{$joinCode}/messages", [
+            'type' => 'chat',
+            'body' => 'Tin nhắn sau khi hết giờ',
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'Phòng đã hết thời gian, không thể gửi tin nhắn mới.');
+    }
+
     private function makeUser(string $email, string $name): User
     {
         return User::create([
@@ -404,7 +487,10 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
         ]);
     }
 
-    private function createAndStartRoom(User $host, User $teammate, string $teamName): string
+    /**
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function createAndStartRoom(User $host, User $teammate, string $teamName): array
     {
         $joinCode = $this->actingAs($host)->postJson('/api/rooms', [
             'team_name' => $teamName,
@@ -414,9 +500,10 @@ class Phase2HardeningAndEdgeCasesTest extends TestCase
             'join_code' => $joinCode,
         ])->assertOk();
 
-        $this->actingAs($host)->postJson("/api/rooms/{$joinCode}/start")
-            ->assertOk();
+        $startData = $this->actingAs($host)->postJson("/api/rooms/{$joinCode}/start")
+            ->assertOk()
+            ->json();
 
-        return $joinCode;
+        return [$joinCode, $startData];
     }
 }

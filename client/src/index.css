@@ -1,20 +1,77 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-body {
-  @apply bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200;
+#root {
+  display: contents;
 }
 
-.cyber-grid {
-  background-image:
-    radial-gradient(circle at top, rgba(34, 211, 238, 0.08), transparent 45%),
-    linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
-  background-size: 100% 100%, 36px 36px, 36px 36px;
+.app-shell {
+  font-family: var(--font-text, "Onest", ui-sans-serif, system-ui, sans-serif);
+}
+
+/* Shared elevated panel aligned with Landing Page cool-grey-cobalt system (without .ui cursor/13px overrides) */
+.hm-panel {
+  position: relative;
+  background: #ffffff;
+  color: var(--ink, #0b0c0e);
+  border: 1px solid color-mix(in oklab, var(--ink, #0b0c0e) 12%, transparent);
+  border-radius: var(--r-lg, 8px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 1px 2px rgb(11 12 14 / 0.06),
+    0 12px 28px -12px rgb(11 12 14 / 0.16);
+}
+
+.hm-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.hm-icon--sm {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.hm-icon--lg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.hm-icon--xl {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+/* Unified secondary button crisp outline across pill look */
+html[data-buttons="pill"] .btn--secondary,
+.btn--secondary {
+  border-color: color-mix(in oklab, var(--ink, #0b0c0e) 38%, transparent);
+  background: var(--bg, #eef0f3);
+}
+
+html[data-buttons="pill"] .btn--secondary:hover,
+.btn--secondary:hover {
+  background: color-mix(in oklab, var(--bg, #eef0f3) 94%, var(--ink, #0b0c0e));
+  border-color: color-mix(in oklab, var(--ink, #0b0c0e) 56%, transparent);
+}
+
+/* Suppress duplicate CSS chevron/arrow when a button, link, or pill already renders an inline <svg> */
+html[data-buttons="pill"] :is(.btn, .link, .pill):has(> svg)::after,
+html[data-buttons="arrow"] :is(.btn, .link, .pill):has(> svg)::after {
+  content: none;
+  display: none;
+}
+
+/* Neutralize Tailwind v4 logical inset utilities colliding with system.css grid-column-start classes */
+.grid > :is(.start-1, .start-2, .start-3, .start-4, .start-5, .start-6, .start-7, .start-8, .start-9, .start-10) {
+  inset-inline-start: auto;
 }
 
 ::-webkit-scrollbar {
@@ -23,36 +80,45 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #020617;
+  background: var(--bg, #eef0f3);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: color-mix(in oklab, var(--ink, #0b0c0e) 22%, transparent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: color-mix(in oklab, var(--ink, #0b0c0e) 38%, transparent);
 }
 
 @keyframes penalty-flash {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
-    border-color: rgba(244, 63, 94, 0.7);
+    box-shadow: 0 0 0 0 rgba(217, 45, 32, 0);
+    border-color: #d92d20;
   }
   25%, 75% {
-    box-shadow: 0 0 24px 2px rgba(244, 63, 94, 0.55);
-    border-color: rgba(244, 63, 94, 1);
-    background-color: rgba(136, 19, 55, 0.45);
+    box-shadow: 0 0 0 4px rgba(217, 45, 32, 0.28);
+    border-color: #d92d20;
+    background-color: #3b0d0c;
   }
 }
 
 @keyframes urgent-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.25);
+    box-shadow: 0 0 0 0 rgba(217, 45, 32, 0.2);
   }
   50% {
-    box-shadow: 0 0 18px 2px rgba(244, 63, 94, 0.45);
+    box-shadow: 0 0 0 4px rgba(217, 45, 32, 0.32);
+  }
+}
+
+@keyframes boss-hit-flash {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(31, 45, 230, 0);
+  }
+  30% {
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.45);
   }
 }
 
@@ -62,4 +128,183 @@ body {
 
 .animate-urgent-pulse {
   animation: urgent-pulse 1.5s ease-in-out infinite;
+}
+
+.animate-boss-hit {
+  animation: boss-hit-flash 0.8s ease-out 1;
+}
+
+/* Responsive centered navbar: prevent logged-in .nav__actions from overlapping .nav__links */
+@media (min-width: 1024px) {
+  .nav.nav--centre .nav__bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--s-5);
+  }
+  .nav.nav--centre .nav__links {
+    width: 100%;
+    justify-content: center;
+    min-width: 0;
+  }
+  .nav.nav--centre .nav__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1399px) {
+  .nav.nav--centre .nav__bar {
+    gap: var(--s-3);
+  }
+  .nav.nav--centre .nav__logo {
+    font-size: 19px;
+  }
+  .nav.nav--centre .nav__links {
+    gap: 0;
+  }
+  .nav.nav--centre .nav__link {
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+  .nav.nav--centre .nav__actions {
+    gap: var(--s-2);
+  }
+  .nav.nav--centre .nav__actions .btn {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .nav.nav--centre .nav__user {
+    max-width: 132px;
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav.nav--centre .nav__bar {
+    gap: var(--s-2);
+  }
+  .nav.nav--centre .nav__logo {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .nav.nav--centre .nav__logo .mark:not(.mark--initial) {
+    width: 18px;
+    height: 18px;
+  }
+  .nav.nav--centre .nav__links {
+    gap: 0;
+  }
+  .nav.nav--centre .nav__link {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .nav.nav--centre .nav__actions {
+    gap: 6px;
+  }
+  .nav.nav--centre .nav__actions .btn {
+    padding-inline: 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .nav.nav--centre .nav__user {
+    max-width: 92px;
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+}
+
+.nav__user {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--p-surface, #e2e5ea);
+  border: 1px solid var(--line, rgba(11, 12, 14, 0.12));
+  font-size: var(--t-small, 14px);
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink, #0b0c0e);
+  max-width: 152px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.nav__logout {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+@media (max-width: 1023px) {
+  .nav.is-open .nav__user {
+    max-width: 100%;
+    justify-self: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 639px) {
+  .btn-row > .btn--secondary {
+    text-decoration: none;
+  }
+  .nav__bar {
+    gap: 6px;
+  }
+  .nav__logo {
+    font-size: clamp(13.5px, 3.6vw, 16px);
+    gap: 5px;
+  }
+  .nav__logo .mark:not(.mark--initial) {
+    width: 16px;
+    height: 16px;
+  }
+  .nav:not(.is-open) .nav__actions .btn {
+    padding-inline: 10px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .nav.is-open .nav__logo {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .nav.is-open .nav__logo .mark:not(.mark--initial) {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav__bar {
+    gap: 4px;
+  }
+  .nav__logo {
+    font-size: 11.5px;
+    gap: 4px;
+    letter-spacing: -0.03em;
+  }
+  .nav__logo .mark:not(.mark--initial) {
+    width: 14px;
+    height: 14px;
+  }
+  .nav:not(.is-open) .nav__actions .btn {
+    padding-inline: 7px;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+    gap: 2px;
+  }
+  html[data-buttons="pill"] .nav:not(.is-open) .nav__actions .btn::after {
+    width: 9px;
+    height: 9px;
+    margin-right: 0;
+  }
+  .nav.is-open .nav__logo {
+    font-size: 16px;
+    gap: 5px;
+  }
 }
